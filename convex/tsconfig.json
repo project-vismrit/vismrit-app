@@ -1,0 +1,17 @@
+{
+  /* This TypeScript configuration checks your Convex functions */
+  "compilerOptions": {
+    /* Target latest JavaScript */
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowSyntheticDefaultImports": true,
+
+    /* Strict Type-Checking Options */
+    "strict": true,
+    "skipLibCheck": true,
+
+    "noEmit": true
+  },
+  "include": ["./**/*"]
+}
