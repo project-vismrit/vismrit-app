@@ -12,6 +12,7 @@ import type * as auth from "../auth.js";
 import type * as encryption from "../encryption.js";
 import type * as lib_index from "../lib/index.js";
 import type * as users from "../users.js";
+import type * as vpn from "../vpn.js";
 
 import type {
   ApiFromModules,
@@ -24,6 +25,7 @@ declare const fullApi: ApiFromModules<{
   encryption: typeof encryption;
   "lib/index": typeof lib_index;
   users: typeof users;
+  vpn: typeof vpn;
 }>;
 
 /**

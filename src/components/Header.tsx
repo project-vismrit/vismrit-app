@@ -6,6 +6,7 @@ import {
   UserButton,
   Show,
 } from "@clerk/react";
+import { ThemeSwitcher } from "./ThemeSwitcher";
 
 export const Header: React.FC = () => {
   return (
@@ -24,14 +25,24 @@ export const Header: React.FC = () => {
           >
             Home
           </NavLink>
-          <NavLink
-            to="/users"
-            className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
-          >
-            Users
-          </NavLink>
+          <Show when="signed-in">
+            <NavLink
+              to="/users"
+              className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+            >
+              Users
+            </NavLink>
+            <NavLink
+              to="/vpn"
+              className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+            >
+              VPN
+            </NavLink>
+          </Show>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginLeft: "0.5rem" }}>
+          <ThemeSwitcher />
+
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginLeft: "0.25rem" }}>
             <Show when="signed-out">
               <SignInButton mode="modal">
                 <button className="btn btn-secondary btn-sm">Sign In</button>
