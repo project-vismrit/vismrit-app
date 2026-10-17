@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { internalMutation, internalQuery } from "./_generated/server";
+import { internalMutation, internalQuery, mutation } from "./_generated/server";
 
 export const storeEncryptedUser = internalMutation({
   args: {
@@ -18,5 +18,20 @@ export const getEncryptedUsers = internalQuery({
 
   handler: async (ctx) => {
     return await ctx.db.query("users").collect();
+  },
+});
+
+export const deleteUser = mutation({
+  args: {
+    id: v.id("users"),
+  },
+
+  handler: async (ctx, args) => {
+    const existing = await ctx.db.get(args.id);
+    if (!existing) {
+      throw new Error("User record not found or already deleted.");
+    }
+    await ctx.db.delete(args.id);
+    return { success: true };
   },
 });

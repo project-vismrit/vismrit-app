@@ -1,6 +1,7 @@
 import { useAction } from "convex/react";
 import React, { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
+import { setActiveUser } from "../userStorage";
 
 interface UserFormProps {
   onUserAdded?: () => void;
@@ -40,13 +41,20 @@ export const UserForm: React.FC<UserFormProps> = ({ onUserAdded }) => {
     try {
       setLoading(true);
 
-      await createUser({
+      const userId = await createUser({
         name: name.trim(),
         email: email.trim(),
         phoneNumber: phoneNumber.trim(),
         pinCode: pinCode.trim(),
         state: state.trim(),
         city: city.trim(),
+      });
+
+      // Sync with VisMrit-ME active user record
+      setActiveUser({
+        id: userId,
+        name: name.trim(),
+        email: email.trim(),
       });
 
       setName("");
@@ -56,7 +64,7 @@ export const UserForm: React.FC<UserFormProps> = ({ onUserAdded }) => {
       setState("");
       setCity("");
 
-      setSuccess("User added successfully!");
+      setSuccess("User added and set as active VisMrit-ME identity!");
       onUserAdded?.();
     } catch (err) {
       setError(

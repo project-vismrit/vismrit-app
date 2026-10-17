@@ -1,10 +1,14 @@
+import { useAuth } from "@clerk/react";
 import React from "react";
-import { Routes, Route, Outlet } from "react-router-dom";
-import { Header } from "../components/Header";
+import { Outlet, Route, Routes } from "react-router-dom";
 import { Footer } from "../components/Footer";
+import { Header } from "../components/Header";
+import { ProtectedRoute } from "../components/ProtectedRoute";
+import VpnPage from "../features/vpn/VpnPage";
 import { HomePage } from "../pages/HomePage";
-import { UsersPage } from "../pages/UsersPage";
+import { LandingPage } from "../pages/LandingPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
+import { UsersPage } from "../pages/UsersPage";
 
 /**
  * Root Layout wrapper with sticky navigation and footer.
@@ -22,13 +26,54 @@ const MainLayout: React.FC = () => {
 };
 
 export const AppRoutes: React.FC = () => {
+  const { isLoaded, isSignedIn } = useAuth();
+
+  if (!isLoaded) {
+    return (
+      <div className="app-container">
+        <Header />
+        <main className="main-content">
+          <div className="auth-loading-screen">
+            <div className="brand-logo non-login-logo">V</div>
+            <p className="auth-loading-text">Verifying Session...</p>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
   return (
     <Routes>
       <Route element={<MainLayout />}>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/users" element={<UsersPage />} />
+        {/* If signed in, show HomePage; if signed out, show minimal LandingPage */}
+        <Route
+          path="/"
+          element={isSignedIn ? <HomePage /> : <LandingPage />}
+        />
+
+        {/* Feature routes strictly protected behind authentication */}
+        <Route
+          path="/users"
+          element={
+            <ProtectedRoute>
+              <UsersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/vpn"
+          element={
+            <ProtectedRoute>
+              <VpnPage />
+            </ProtectedRoute>
+          }
+        />
+
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   );
 };
+
+export default AppRoutes;
