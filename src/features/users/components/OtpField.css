@@ -1,0 +1,262 @@
+/* OTP Verification Field Component Styles */
+
+.otp-field-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+}
+
+.otp-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+.otp-verified-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #10b981;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.otp-pending-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.otp-input-group {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  width: 100%;
+}
+
+.otp-main-input {
+  flex: 1;
+}
+
+.otp-main-input.is-verified {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.04);
+}
+
+.otp-btn-send {
+  padding: 0.5rem 0.85rem;
+  font-size: 0.825rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: linear-gradient(135deg, rgba(0, 230, 246, 0.18), rgba(59, 130, 246, 0.25));
+  border: 1px solid rgba(0, 230, 246, 0.5);
+  color: #00e6f6;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.otp-btn-send:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(0, 230, 246, 0.3), rgba(59, 130, 246, 0.4));
+  box-shadow: 0 0 10px rgba(0, 230, 246, 0.35);
+  transform: translateY(-1px);
+}
+
+.otp-btn-send:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.otp-btn-change {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.otp-btn-change:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+/* Expanded Verification Box */
+.otp-verify-box {
+  margin-top: 0.5rem;
+  padding: 0.85rem 1rem;
+  background: rgba(13, 17, 28, 0.95);
+  border: 1px solid rgba(0, 230, 246, 0.3);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+  animation: otpSlideDown 0.25s ease-out;
+}
+
+@keyframes otpSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.otp-verify-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.6rem;
+}
+
+.otp-dev-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.5rem;
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px dashed rgba(245, 158, 11, 0.5);
+  color: #f59e0b;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  margin-bottom: 0.6rem;
+}
+
+.otp-dev-autofill-btn {
+  background: rgba(245, 158, 11, 0.25);
+  border: none;
+  color: #fff;
+  font-size: 0.7rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 3px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.otp-dev-autofill-btn:hover {
+  background: rgba(245, 158, 11, 0.45);
+}
+
+.otp-code-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.otp-code-input {
+  max-width: 140px;
+  text-align: center;
+  font-family: monospace;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 4px;
+  padding: 0.45rem 0.5rem;
+}
+
+.otp-btn-verify {
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: #10b981;
+  color: #0b1411;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.otp-btn-verify:hover:not(:disabled) {
+  background: #34d399;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+}
+
+.otp-btn-verify:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.otp-btn-resend {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 0.775rem;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0 0.25rem;
+}
+
+.otp-btn-resend:hover:not(:disabled) {
+  color: #00e6f6;
+}
+
+.otp-btn-resend:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+.otp-status-msg {
+  margin-top: 0.5rem;
+  font-size: 0.775rem;
+}
+
+.otp-status-msg.error {
+  color: #ef4444;
+}
+
+.otp-status-msg.info {
+  color: #00e6f6;
+}
+
+/* Form summary verification banner */
+.otp-form-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  margin-top: 1.25rem;
+  font-size: 0.85rem;
+}
+
+.otp-form-summary.all-verified {
+  border-color: rgba(16, 185, 129, 0.4);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.otp-summary-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.otp-check-icon {
+  color: #10b981;
+  font-weight: 700;
+}
+
+.otp-cross-icon {
+  color: var(--text-muted);
+}

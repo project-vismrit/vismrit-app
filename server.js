@@ -1,24 +1,64 @@
-import express from "express";
+import { createClerkClient, verifyToken } from "@clerk/backend";
+import { clerkMiddleware } from "@clerk/express";
 import cors from "cors";
 import dotenv from "dotenv";
-import { generateKeyPairSync } from "node:crypto";
+import express from "express";
 import { execFile } from "node:child_process";
+import {
+  createHash,
+  generateKeyPairSync,
+  randomInt,
+  timingSafeEqual,
+} from "node:crypto";
 import { promisify } from "node:util";
-import { createClerkClient, verifyToken } from "@clerk/backend";
+import nodemailer from "nodemailer";
 
 // Load environment variables (supports .env.local and .env)
 dotenv.config({ path: ".env.local" });
 dotenv.config();
+
+function getMailTransporter() {
+  const service = process.env.SMTP_SERVICE;
+  const host = process.env.SMTP_HOST;
+  const port = parseInt(process.env.SMTP_PORT || "587", 10);
+  const user = process.env.SMTP_USER || process.env.SMTP_EMAIL;
+  const pass = process.env.SMTP_PASS || process.env.SMTP_PASSWORD;
+
+  if (service && user && pass) {
+    return nodemailer.createTransport({
+      service,
+      auth: { user, pass },
+    });
+  }
+
+  if (host && user && pass) {
+    return nodemailer.createTransport({
+      host,
+      port,
+      secure: process.env.SMTP_SECURE === "true" || port === 465,
+      auth: { user, pass },
+    });
+  }
+
+  return null;
+}
+
+const otpStore = new Map();
+const OTP_TTL_MS = 5 * 60 * 1000;
+const MAX_ATTEMPTS = 5;
+const DEV_MODE = process.env.OTP_DEV_MODE === "true";
 
 const execFileAsync = promisify(execFile);
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 const CLERK_SECRET_KEY = process.env.CLERK_SECRET_KEY;
+const CLERK_PUBLISHABLE_KEY =
+  process.env.CLERK_PUBLISHABLE_KEY || process.env.VITE_CLERK_PUBLISHABLE_KEY;
 
 if (!CLERK_SECRET_KEY) {
   console.warn(
-    "[WireGuard VPN API] Warning: CLERK_SECRET_KEY is not set in environment."
+    "[WireGuard VPN API] Warning: CLERK_SECRET_KEY is not set in environment.",
   );
 }
 
@@ -46,10 +86,11 @@ app.use(
     credentials: true,
     methods: ["GET", "POST", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
-  })
+  }),
 );
 
 app.use(express.json());
+app.use(clerkMiddleware({ publishableKey: CLERK_PUBLISHABLE_KEY }));
 
 // =========================================================================
 // Server Registry (Operation 2: Real and Enabled Server Definitions)
@@ -171,12 +212,12 @@ async function configureServerPeerAndNat(server, clientPublicKey, allocatedIp) {
   if (!isLinux) {
     // Development fallback (Windows / macOS / Local simulation)
     console.log(
-      `[WireGuard Simulation] Added peer on ${server.id} (${server.interfaceName}):`
+      `[WireGuard Simulation] Added peer on ${server.id} (${server.interfaceName}):`,
     );
     console.log(`  -> Peer PublicKey: ${clientPublicKey}`);
     console.log(`  -> AllowedIPs:     ${tunnelCidr}`);
     console.log(
-      `  -> NAT Rule:       iptables -t nat -A POSTROUTING -s ${server.subnetCidr} -o ${server.wanInterface} -j MASQUERADE`
+      `  -> NAT Rule:       iptables -t nat -A POSTROUTING -s ${server.subnetCidr} -o ${server.wanInterface} -j MASQUERADE`,
     );
     return;
   }
@@ -243,7 +284,7 @@ async function configureServerPeerAndNat(server, clientPublicKey, allocatedIp) {
   } catch (error) {
     console.error("[WireGuard Config Error]", error);
     throw new Error(
-      "Failed to configure peer on the VPN server network interface."
+      "Failed to configure peer on the VPN server network interface.",
     );
   }
 }
@@ -346,7 +387,11 @@ app.post("/api/vpn/config", verifyClerkSession, async (req, res) => {
     // Operation 3: Create unique WireGuard client peer & allocate tunnel IP
     // -----------------------------------------------------------------------
     const clientKeys = generateWireguardKeyPair();
-    const allocatedIp = allocateTunnelIp(server.id, userId, clientKeys.publicKey);
+    const allocatedIp = allocateTunnelIp(
+      server.id,
+      userId,
+      clientKeys.publicKey,
+    );
 
     // -----------------------------------------------------------------------
     // Operation 4: Configure peer on actual VPN server and enable routing/NAT
@@ -373,7 +418,7 @@ app.post("/api/vpn/config", verifyClerkSession, async (req, res) => {
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader(
       "Cache-Control",
-      "no-store, no-cache, must-revalidate, private"
+      "no-store, no-cache, must-revalidate, private",
     );
     res.setHeader("Pragma", "no-cache");
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -388,9 +433,257 @@ app.post("/api/vpn/config", verifyClerkSession, async (req, res) => {
     console.error("[WireGuard API Error]", err);
     return res.status(500).json({
       error:
-        err instanceof Error ? err.message : "Failed to generate VPN configuration.",
+        err instanceof Error
+          ? err.message
+          : "Failed to generate VPN configuration.",
     });
   }
+});
+
+function hashOtp(code) {
+  return createHash("sha256").update(code).digest("hex");
+}
+
+function normalizeDestination(channel, destination) {
+  if (typeof destination !== "string") return "";
+  const trimmed = destination.trim();
+  if (channel === "email") {
+    return trimmed.toLowerCase();
+  }
+  if (channel === "sms") {
+    let cleaned = trimmed.replace(/[\s\-()]/g, "");
+    if (/^\d{10}$/.test(cleaned)) {
+      cleaned = `+91${cleaned}`;
+    } else if (/^[1-9]\d{7,14}$/.test(cleaned)) {
+      cleaned = `+${cleaned}`;
+    }
+    return cleaned;
+  }
+  return trimmed;
+}
+
+function makeKey(userId, channel, destination) {
+  return `${userId}:${channel}:${destination.toLowerCase()}`;
+}
+
+function generateOtp() {
+  return randomInt(100000, 1000000).toString();
+}
+
+// Send email OTP or a simulated development SMS/Email OTP.
+app.post("/api/otp/send", verifyClerkSession, async (req, res) => {
+  try {
+    const { channel, destination } = req.body || {};
+
+    if (
+      !["email", "sms"].includes(channel) ||
+      typeof destination !== "string" ||
+      destination.length > 254
+    ) {
+      return res.status(400).json({ error: "Invalid request" });
+    }
+
+    const target = normalizeDestination(channel, destination);
+
+    if (channel === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target)) {
+      return res.status(400).json({ error: "Invalid email" });
+    }
+
+    if (channel === "sms" && !/^\+[1-9]\d{7,14}$/.test(target)) {
+      return res.status(400).json({
+        error: "Use international phone format, e.g. +919876543210",
+      });
+    }
+
+    const key = makeKey(req.userId, channel, target);
+    const now = Date.now();
+    const previous = otpStore.get(key);
+
+    if (previous && now - previous.lastSentAt < 30_000) {
+      const waitSeconds = Math.ceil(
+        (30_000 - (now - previous.lastSentAt)) / 1000,
+      );
+      return res.status(429).json({
+        error: `Wait ${waitSeconds} seconds before requesting another OTP`,
+      });
+    }
+
+    const code = generateOtp();
+
+    otpStore.set(key, {
+      hash: hashOtp(code),
+      expiresAt: now + OTP_TTL_MS,
+      attempts: 0,
+      lastSentAt: now,
+      verified: false,
+    });
+
+    if (channel === "email") {
+      const transporter = getMailTransporter();
+      const mailFrom =
+        process.env.SMTP_FROM ||
+        process.env.SMTP_USER ||
+        process.env.OTP_FROM_EMAIL;
+
+      const isPlaceholderMail =
+        !transporter ||
+        !mailFrom ||
+        !process.env.SMTP_PASS ||
+        process.env.SMTP_PASS.includes("your_password");
+
+      if (DEV_MODE && isPlaceholderMail) {
+        console.log(`[DEV EMAIL OTP] ${target}: ${code}`);
+      } else if (!transporter || !mailFrom) {
+        otpStore.delete(key);
+        return res.status(503).json({
+          error: "Nodemailer SMTP is not configured in .env.local",
+        });
+      } else {
+        try {
+          await transporter.sendMail({
+            from: mailFrom,
+            to: target,
+            subject: "Your Vismrit verification code",
+            text: `Your Vismrit OTP is ${code}. It expires in 5 minutes.`,
+            html: `
+              <div style="font-family: Arial, sans-serif; padding: 20px; color: #1e293b; max-width: 500px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px;">
+                <h2 style="color: #0f172a; margin-top: 0;">Vismrit Email Verification</h2>
+                <p style="font-size: 15px; line-height: 1.5; color: #475569;">Use the verification code below to complete your verification:</p>
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin: 20px 0; text-align: center;">
+                  <span style="font-size: 32px; font-weight: bold; letter-spacing: 6px; color: #2563eb; font-family: monospace;">${code}</span>
+                </div>
+                <p style="font-size: 13px; color: #64748b; margin-bottom: 0;">This code expires in 5 minutes. If you did not request this code, please ignore this email.</p>
+              </div>
+            `,
+          });
+          console.log(`[Nodemailer] Successfully sent OTP email to ${target}`);
+        } catch (sendErr) {
+          console.error("[Nodemailer Error]", sendErr);
+          if (DEV_MODE) {
+            console.log(
+              `[DEV EMAIL OTP Fallback] ${target}: ${code} (Nodemailer: ${sendErr.message || sendErr})`,
+            );
+          } else {
+            otpStore.delete(key);
+            return res.status(502).json({
+              error: `Could not send email OTP: ${sendErr.message || "SMTP error"}`,
+            });
+          }
+        }
+      }
+    } else if (channel === "sms") {
+      const textbeeKey = process.env.TEXTBEE_API_KEY;
+
+      if (!textbeeKey) {
+        otpStore.delete(key);
+        return res.status(500).json({
+          error:
+            "SMS provider is not configured. Set TEXTBEE_API_KEY in environment.",
+        });
+      }
+
+      try {
+        const payload = {
+          recipients: [target],
+          message: `Your Vismrit verification OTP is ${code}`,
+        };
+
+        if (process.env.TEXTBEE_DEVICE_ID) {
+          payload.deviceId = process.env.TEXTBEE_DEVICE_ID;
+        }
+
+        const response = await fetch(
+          "https://api.textbee.dev/api/v1/gateway/send-sms",
+          {
+            method: "POST",
+            headers: {
+              "x-api-key": textbeeKey,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+          },
+        );
+
+        const result = await response.json().catch(() => ({}));
+
+        console.log("HTTP status:", response.status);
+        console.log("TextBee response:", result);
+
+        if (!response.ok) {
+          otpStore.delete(key);
+          const errorMsg =
+            result.message ||
+            result.error ||
+            `TextBee SMS failed with HTTP ${response.status}`;
+          return res.status(502).json({ error: errorMsg });
+        }
+      } catch (smsErr) {
+        otpStore.delete(key);
+        console.error("[TextBee Network Error]", smsErr);
+        return res.status(502).json({
+          error: "Failed to connect to TextBee SMS gateway.",
+        });
+      }
+    }
+
+    return res.json({
+      ok: true,
+      expiresInSeconds: 300,
+      simulated: DEV_MODE,
+      devCode: DEV_MODE ? code : undefined,
+    });
+  } catch (error) {
+    console.error("OTP send error:", error);
+    return res.status(500).json({ error: "Could not send OTP" });
+  }
+});
+
+// Verify OTP for the same signed-in user and destination.
+app.post("/api/otp/verify", verifyClerkSession, (req, res) => {
+  const { channel, destination, code } = req.body || {};
+
+  if (
+    !["email", "sms"].includes(channel) ||
+    typeof destination !== "string" ||
+    typeof code !== "string" ||
+    !/^\d{6}$/.test(code)
+  ) {
+    return res.status(400).json({ error: "Invalid request" });
+  }
+
+  const target = normalizeDestination(channel, destination);
+  const key = makeKey(req.userId, channel, target);
+  const record = otpStore.get(key);
+
+  if (!record || record.expiresAt <= Date.now()) {
+    otpStore.delete(key);
+    return res.status(400).json({
+      error: "OTP expired or not requested",
+    });
+  }
+
+  if (record.verified) {
+    return res.json({ ok: true });
+  }
+
+  if (record.attempts >= MAX_ATTEMPTS) {
+    otpStore.delete(key);
+    return res.status(429).json({
+      error: "Too many attempts. Request a new OTP.",
+    });
+  }
+
+  record.attempts += 1;
+
+  const submittedHash = Buffer.from(hashOtp(code), "hex");
+  const expectedHash = Buffer.from(record.hash, "hex");
+
+  if (!timingSafeEqual(expectedHash, submittedHash)) {
+    return res.status(400).json({ error: "Incorrect OTP" });
+  }
+
+  record.verified = true;
+  return res.json({ ok: true });
 });
 
 app.listen(PORT, () => {

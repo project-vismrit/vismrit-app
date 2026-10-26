@@ -2,6 +2,7 @@ import { useAction } from "convex/react";
 import React, { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { ActiveUser, setActiveUser } from "../userStorage";
+import { OtpField, normalizePhoneNumber } from "./OtpField";
 
 export type StoredUser = ActiveUser;
 
@@ -22,6 +23,9 @@ export const VismritInputModal: React.FC<VismritInputModalProps> = ({
   const [pinCode, setPinCode] = useState("");
   const [state, setState] = useState("");
   const [city, setCity] = useState("");
+
+  const [isEmailVerified, setIsEmailVerified] = useState(false);
+  const [isPhoneVerified, setIsPhoneVerified] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -46,13 +50,22 @@ export const VismritInputModal: React.FC<VismritInputModalProps> = ({
       return;
     }
 
+    if (!isEmailVerified || !isPhoneVerified) {
+      setError(
+        "Please verify both your email address and mobile number with OTP before continuing."
+      );
+      return;
+    }
+
     try {
       setLoading(true);
 
+      const normalizedPhone = normalizePhoneNumber(phoneNumber.trim());
+
       const userId = await createUser({
         name: name.trim(),
-        email: email.trim(),
-        phoneNumber: phoneNumber.trim(),
+        email: email.trim().toLowerCase(),
+        phoneNumber: normalizedPhone,
         pinCode: pinCode.trim(),
         state: state.trim(),
         city: city.trim(),
@@ -61,7 +74,7 @@ export const VismritInputModal: React.FC<VismritInputModalProps> = ({
       const userRecord: StoredUser = {
         id: userId,
         name: name.trim(),
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
       };
 
       // Sync active VisMrit identity
@@ -74,6 +87,8 @@ export const VismritInputModal: React.FC<VismritInputModalProps> = ({
       setPinCode("");
       setState("");
       setCity("");
+      setIsEmailVerified(false);
+      setIsPhoneVerified(false);
 
       onSuccess(userRecord);
       onClose();
@@ -87,6 +102,8 @@ export const VismritInputModal: React.FC<VismritInputModalProps> = ({
       setLoading(false);
     }
   };
+
+  const allVerified = isEmailVerified && isPhoneVerified;
 
   return (
     <div
@@ -131,35 +148,38 @@ export const VismritInputModal: React.FC<VismritInputModalProps> = ({
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Shivam Kumar"
                 required
+                disabled={loading}
               />
             </div>
 
             <div className="form-group home-form-full">
-              <label className="form-label" htmlFor="input-email">
-                Email Address *
-              </label>
-              <input
+              <OtpField
+                channel="email"
+                label="Email Address"
                 id="input-email"
-                className="form-input"
-                type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={setEmail}
                 placeholder="e.g. shivam@example.com"
+                type="email"
+                isVerified={isEmailVerified}
+                onVerifiedChange={setIsEmailVerified}
+                disabled={loading}
                 required
               />
             </div>
 
-            <div className="form-group">
-              <label className="form-label" htmlFor="input-phone">
-                Phone Number *
-              </label>
-              <input
+            <div className="form-group home-form-full">
+              <OtpField
+                channel="sms"
+                label="Phone Number"
                 id="input-phone"
-                className="form-input"
-                type="tel"
                 value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
+                onChange={setPhoneNumber}
                 placeholder="+91 9876543210"
+                type="tel"
+                isVerified={isPhoneVerified}
+                onVerifiedChange={setIsPhoneVerified}
+                disabled={loading}
                 required
               />
             </div>
@@ -176,6 +196,7 @@ export const VismritInputModal: React.FC<VismritInputModalProps> = ({
                 onChange={(e) => setPinCode(e.target.value)}
                 placeholder="110001"
                 required
+                disabled={loading}
               />
             </div>
 
@@ -191,10 +212,11 @@ export const VismritInputModal: React.FC<VismritInputModalProps> = ({
                 onChange={(e) => setState(e.target.value)}
                 placeholder="e.g. Delhi"
                 required
+                disabled={loading}
               />
             </div>
 
-            <div className="form-group">
+            <div className="form-group home-form-full">
               <label className="form-label" htmlFor="input-city">
                 City *
               </label>
@@ -206,7 +228,29 @@ export const VismritInputModal: React.FC<VismritInputModalProps> = ({
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="e.g. New Delhi"
                 required
+                disabled={loading}
               />
+            </div>
+          </div>
+
+          <div
+            className={`otp-form-summary ${allVerified ? "all-verified" : ""}`}
+          >
+            <div className="otp-summary-item">
+              <span className={isEmailVerified ? "otp-check-icon" : "otp-cross-icon"}>
+                {isEmailVerified ? "✓" : "○"}
+              </span>
+              <span>
+                Email OTP: <strong>{isEmailVerified ? "Verified" : "Pending"}</strong>
+              </span>
+            </div>
+            <div className="otp-summary-item">
+              <span className={isPhoneVerified ? "otp-check-icon" : "otp-cross-icon"}>
+                {isPhoneVerified ? "✓" : "○"}
+              </span>
+              <span>
+                Mobile OTP: <strong>{isPhoneVerified ? "Verified" : "Pending"}</strong>
+              </span>
             </div>
           </div>
 
@@ -222,7 +266,12 @@ export const VismritInputModal: React.FC<VismritInputModalProps> = ({
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={loading}
+              disabled={loading || !allVerified}
+              title={
+                !allVerified
+                  ? "Verify both email and mobile number with OTP to continue"
+                  : "Encrypt and store identity"
+              }
             >
               {loading ? "Encrypting & Storing..." : "Encrypt & Store Data"}
             </button>
