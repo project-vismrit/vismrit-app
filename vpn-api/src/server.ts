@@ -35,12 +35,22 @@ const clerkClient = createClerkClient({ secretKey: CLERK_SECRET_KEY });
 // CORS Configuration
 app.use(
   cors({
-    origin: [
-      "http://localhost:5173",
-      "http://localhost:3000",
-      process.env.VITE_APP_URL,
-      process.env.VITE_CONVEX_SITE_URL,
-    ].filter(Boolean) as string[],
+    origin: (origin, callback) => {
+      // Allow requests with no origin (like mobile apps, curl, server-to-server)
+      if (!origin) return callback(null, true);
+      // Allow any localhost / 127.0.0.1 port in development
+      if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+        return callback(null, true);
+      }
+      const allowedOrigins = [
+        process.env.VITE_APP_URL,
+        process.env.VITE_CONVEX_SITE_URL,
+      ].filter(Boolean) as string[];
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error("Not allowed by CORS"));
+    },
     credentials: true,
     methods: ["GET", "POST", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],

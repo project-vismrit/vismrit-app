@@ -156,7 +156,9 @@ body {
     radial-gradient(at 10% 20%, var(--glow-1) 0px, transparent 50%),
     radial-gradient(at 90% 80%, var(--glow-2) 0px, transparent 50%);
   background-attachment: fixed;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
 }
 
 a {
@@ -195,7 +197,9 @@ textarea {
   position: sticky;
   top: 0;
   z-index: 50;
-  transition: background-color 0.25s ease, border-color 0.25s ease;
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease;
 }
 
 .navbar-inner {
@@ -625,6 +629,25 @@ textarea {
     -3px -3px 0px #f8f005,
     3px 3px 0px #00e676;
 }
+/* Button 49 Dashboard Variant (Amber / Gold) */
+.button-49.button-49-dashboard,
+.button-49.button-49-dashboard:after {
+  background: linear-gradient(45deg, transparent 5%, #d97706 5%);
+  box-shadow: 6px 0px 0px #fbbf24;
+}
+
+.button-49.button-49-dashboard:after {
+  background: linear-gradient(
+    45deg,
+    transparent 3%,
+    #fbbf24 3%,
+    #fbbf24 5%,
+    #d97706 5%
+  );
+  text-shadow:
+    -3px -3px 0px #00e6f6,
+    3px 3px 0px #fbbf24;
+}
 
 /* Modal Components */
 .modal-overlay {
@@ -655,7 +678,9 @@ textarea {
     0 0 35px rgba(0, 230, 246, 0.15);
   animation: modalScaleUp 0.2s ease-out;
   padding: 1.75rem;
-  transition: background-color 0.25s ease, border-color 0.25s ease;
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease;
 }
 
 @keyframes modalFadeIn {
