@@ -137,6 +137,16 @@ export const HomePage: React.FC = () => {
         >
           VPN
         </button>
+
+        {/* Email Breaches Check button redirects to a blank breach-check page */}
+        <button
+          className="button-49 button-49-breach"
+          role="button"
+          data-text="BREACH CHECK"
+          onClick={() => navigate("/breach-check")}
+        >
+          Breach Check
+        </button>
       </div>
 
       {/* Data Entry Modal */}

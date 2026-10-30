@@ -9,6 +9,7 @@ import { HomePage } from "../pages/HomePage";
 import { LandingPage } from "../pages/LandingPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { UsersPage } from "../pages/UsersPage";
+import { BreachCheckPage } from "../pages/BreachCheckPage";
 
 /**
  * Root Layout wrapper with sticky navigation and footer.
@@ -70,6 +71,14 @@ export const AppRoutes: React.FC = () => {
           }
         />
 
+        <Route
+          path="/breach-check"
+          element={
+            <ProtectedRoute>
+              <BreachCheckPage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
