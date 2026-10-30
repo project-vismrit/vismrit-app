@@ -658,6 +658,15 @@ textarea {
   transform: translateY(-1px);
 }
 
+
+/* Breach Badge Interactive Hover */
+.breach-badge-btn:hover {
+  background: rgba(245, 158, 11, 0.28) !important;
+  border-color: #f59e0b !important;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+}
+
 /* Modal Components */
 .modal-overlay {
   position: fixed;
