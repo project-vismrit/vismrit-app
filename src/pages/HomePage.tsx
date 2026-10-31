@@ -146,6 +146,13 @@ export const HomePage: React.FC = () => {
           onClick={() => navigate("/breach-check")}
         >
           Breach Check
+        <button
+          className="button-49 button-49-dashboard"
+          role="button"
+          data-text="DASHBOARD"
+          onClick={() => navigate("/dashboard")}
+        >
+          Dashboard
         </button>
       </div>
 
