@@ -24,7 +24,8 @@
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.3.0",
     "resend": "^6.34.1",
-    "wireguard-tools": "^0.1.0"
+    "wireguard-tools": "^0.1.0",
+    "xposedornot": "^0.2.0"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
