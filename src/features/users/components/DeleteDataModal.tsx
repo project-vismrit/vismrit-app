@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Id } from "../../../../convex/_generated/dataModel";
 import { StoredUser } from "./VismritInputModal";
-import { setActiveUser } from "../userStorage";
+import { removeVerifiedUser, setActiveUser } from "../userStorage";
 
 interface DeleteDataModalProps {
   isOpen: boolean;
@@ -48,6 +48,7 @@ export const DeleteDataModal: React.FC<DeleteDataModalProps> = ({
       if (currentUser?.id === idToDelete) {
         setActiveUser(null);
       }
+      removeVerifiedUser(idToDelete);
 
       setManualId("");
       onSuccess(deletedName, idToDelete);

@@ -1,7 +1,16 @@
+import { useAction } from "convex/react";
 import { useUser } from "@clerk/react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { getActiveUser } from "../features/users/userStorage";
+import { api } from "../../convex/_generated/api";
+import {
+  ActiveUser,
+  getActiveUser,
+  getVerifiedUsers,
+  saveVerifiedUser,
+  USER_UPDATED_EVENT,
+} from "../features/users/userStorage";
+import { VismritInputModal } from "../features/users/components/VismritInputModal";
 
 export interface BreachItem {
   breach: string;
@@ -27,17 +36,92 @@ interface CheckResult {
 export const BreachCheckPage: React.FC = () => {
   const { user } = useUser();
   const activeUser = getActiveUser();
+  const getUsers = useAction(api.encryption.getUsers);
 
-  const defaultEmail =
-    user?.primaryEmailAddress?.emailAddress || activeUser?.email || "";
+  // Verified identities from VisMrit-ME
+  const [verifiedList, setVerifiedList] = useState<ActiveUser[]>(getVerifiedUsers);
+  const [isVismritModalOpen, setIsVismritModalOpen] = useState(false);
 
-  const [email, setEmail] = useState<string>(defaultEmail);
+  // 2 Search modes: "vismrit" (select from verified VisMrit-ME) or "manual" (add new by typing)
+  const [mode, setMode] = useState<"vismrit" | "manual">(() => {
+    return getVerifiedUsers().length > 0 ? "vismrit" : "manual";
+  });
+
+  // Selected email from VisMrit-ME list
+  const [selectedVismritEmail, setSelectedVismritEmail] = useState<string>(() => {
+    const list = getVerifiedUsers();
+    return list[0]?.email || activeUser?.email || "";
+  });
+
+  // Manual typing email
+  const [manualEmail, setManualEmail] = useState<string>(() => {
+    return user?.primaryEmailAddress?.emailAddress || "";
+  });
+
   const [loading, setLoading] = useState<boolean>(false);
   const [modalLoading, setModalLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CheckResult | null>(null);
   const [detailsMap, setDetailsMap] = useState<Record<string, BreachItem>>({});
   const [selectedBreach, setSelectedBreach] = useState<BreachItem | null>(null);
+
+  // Sync verified users from storage events
+  useEffect(() => {
+    const syncUsers = () => {
+      const list = getVerifiedUsers();
+      setVerifiedList(list);
+      if (list.length > 0 && !selectedVismritEmail) {
+        setSelectedVismritEmail(list[0].email);
+      }
+    };
+
+    window.addEventListener(USER_UPDATED_EVENT, syncUsers);
+    window.addEventListener("storage", syncUsers);
+    return () => {
+      window.removeEventListener(USER_UPDATED_EVENT, syncUsers);
+      window.removeEventListener("storage", syncUsers);
+    };
+  }, [selectedVismritEmail]);
+
+  // Sync decrypted users from Convex database in background
+  useEffect(() => {
+    let isMounted = true;
+    getUsers()
+      .then((users) => {
+        if (!isMounted || !Array.isArray(users)) return;
+        users.forEach((u) => {
+          saveVerifiedUser({
+            id: u._id,
+            name: u.name,
+            email: u.email,
+          });
+        });
+        const updated = getVerifiedUsers();
+        setVerifiedList(updated);
+        if (updated.length > 0 && !selectedVismritEmail) {
+          setSelectedVismritEmail(updated[0].email);
+        }
+      })
+      .catch((err) => {
+        console.warn("Could not sync decrypted users from Convex:", err);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [getUsers, selectedVismritEmail]);
+
+  // Keep selected email valid when verifiedList changes
+  useEffect(() => {
+    if (verifiedList.length > 0) {
+      const exists = verifiedList.some(
+        (u) => u.email.toLowerCase() === selectedVismritEmail.toLowerCase()
+      );
+      if (!exists) {
+        setSelectedVismritEmail(verifiedList[0].email);
+      }
+    }
+  }, [verifiedList, selectedVismritEmail]);
 
   // Close modal on Escape key
   useEffect(() => {
@@ -52,10 +136,13 @@ export const BreachCheckPage: React.FC = () => {
     }
   }, [selectedBreach]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail) return;
+  // Core breach check search execution
+  const executeSearch = useCallback(async (targetEmail: string) => {
+    const cleanEmail = targetEmail.trim().toLowerCase();
+    if (!cleanEmail) {
+      setError("Please select or enter an email address to check.");
+      return;
+    }
 
     setLoading(true);
     setError(null);
@@ -65,7 +152,7 @@ export const BreachCheckPage: React.FC = () => {
     try {
       // 1. Fetch from breach-analytics to get breach names and all details in one request
       const analyticsRes = await fetch(
-        `https://api.xposedornot.com/v1/breach-analytics?email=${encodeURIComponent(cleanEmail)}`,
+        `https://api.xposedornot.com/v1/breach-analytics?email=${encodeURIComponent(cleanEmail)}`
       );
 
       if (analyticsRes.status === 404) {
@@ -99,7 +186,7 @@ export const BreachCheckPage: React.FC = () => {
 
       // 2. Fallback: check-email endpoint
       const checkRes = await fetch(
-        `https://api.xposedornot.com/v1/check-email/${encodeURIComponent(cleanEmail)}`,
+        `https://api.xposedornot.com/v1/check-email/${encodeURIComponent(cleanEmail)}`
       );
 
       if (checkRes.status === 404) {
@@ -136,12 +223,12 @@ export const BreachCheckPage: React.FC = () => {
       setError(
         msg.includes("Failed to fetch")
           ? "Network error (possibly CORS blocked). Please check connection."
-          : msg,
+          : msg
       );
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   const handleSelectBreach = async (breachName: string) => {
     const key = breachName.toLowerCase();
@@ -166,7 +253,7 @@ export const BreachCheckPage: React.FC = () => {
 
     try {
       const res = await fetch(
-        `https://api.xposedornot.com/v1/breaches?breach_id=${encodeURIComponent(breachName)}`,
+        `https://api.xposedornot.com/v1/breaches?breach_id=${encodeURIComponent(breachName)}`
       );
       if (res.ok) {
         const d = await res.json();
@@ -198,6 +285,21 @@ export const BreachCheckPage: React.FC = () => {
       setModalLoading(false);
     }
   };
+
+  const handleVismritModalSuccess = (newUser: ActiveUser) => {
+    saveVerifiedUser(newUser);
+    const updated = getVerifiedUsers();
+    setVerifiedList(updated);
+    setSelectedVismritEmail(newUser.email);
+    setMode("vismrit");
+    // Directly run search for the newly added and verified email
+    executeSearch(newUser.email);
+  };
+
+  const currentSelectedUser =
+    verifiedList.find(
+      (u) => u.email.toLowerCase() === selectedVismritEmail.toLowerCase()
+    ) || verifiedList[0];
 
   return (
     <div style={{ maxWidth: "700px", margin: "2.5rem auto", padding: "0 1rem" }}>
@@ -231,37 +333,263 @@ export const BreachCheckPage: React.FC = () => {
 
       {/* Search Card */}
       <div className="card" style={{ padding: "1.75rem", marginBottom: "1.5rem" }}>
-        <form onSubmit={handleSubmit}>
-          <div className="form-group" style={{ marginBottom: "1.25rem" }}>
-            <label
-              htmlFor="breach-email"
-              className="form-label"
-              style={{ fontWeight: 600, display: "block", marginBottom: "0.5rem" }}
-            >
-              Email Address
-            </label>
-            <input
-              id="breach-email"
-              type="email"
-              className="form-input"
-              placeholder="name@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              disabled={loading}
-              style={{ width: "100%", padding: "0.75rem 1rem" }}
-            />
-          </div>
+        {/* 2 Options Switcher: Select from VisMrit-ME vs Add New by Typing */}
+        <div
+          style={{
+            display: "flex",
+            gap: "0.5rem",
+            marginBottom: "1.5rem",
+            borderBottom: "1px solid rgba(255, 255, 255, 0.1)",
+            paddingBottom: "0.85rem",
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setMode("vismrit")}
+            className={`btn btn-sm ${mode === "vismrit" ? "btn-primary" : "btn-secondary"}`}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.45rem",
+              fontWeight: 600,
+            }}
+          >
+            <span>🛡️</span> Select from VisMrit-ME
+            {verifiedList.length > 0 && (
+              <span
+                style={{
+                  background:
+                    mode === "vismrit"
+                      ? "rgba(0, 0, 0, 0.25)"
+                      : "rgba(255, 255, 255, 0.15)",
+                  padding: "0.1rem 0.45rem",
+                  borderRadius: "999px",
+                  fontSize: "0.75rem",
+                }}
+              >
+                {verifiedList.length}
+              </span>
+            )}
+          </button>
 
           <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={loading}
-            style={{ width: "100%", padding: "0.75rem", fontWeight: 600 }}
+            type="button"
+            onClick={() => setMode("manual")}
+            className={`btn btn-sm ${mode === "manual" ? "btn-primary" : "btn-secondary"}`}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.45rem",
+              fontWeight: 600,
+            }}
           >
-            {loading ? "Checking breaches..." : "Check Breaches"}
+            <span>✍️</span> Add New by Typing
           </button>
-        </form>
+        </div>
+
+        {/* OPTION 1: Select from VisMrit-ME */}
+        {mode === "vismrit" ? (
+          <div>
+            {verifiedList.length > 0 ? (
+              <div>
+                <div style={{ marginBottom: "1rem" }}>
+                  <label
+                    htmlFor="vismrit-email-select"
+                    className="form-label"
+                    style={{ fontWeight: 600, display: "block", marginBottom: "0.5rem" }}
+                  >
+                    Select Verified Email from VisMrit-ME
+                  </label>
+                  <select
+                    id="vismrit-email-select"
+                    className="form-input"
+                    value={selectedVismritEmail}
+                    onChange={(e) => setSelectedVismritEmail(e.target.value)}
+                    disabled={loading}
+                    style={{
+                      width: "100%",
+                      padding: "0.75rem 1rem",
+                      fontSize: "0.95rem",
+                    }}
+                  >
+                    {verifiedList.map((u) => (
+                      <option key={u.email} value={u.email}>
+                        {u.name} ({u.email})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Selected Identity Preview Card */}
+                {currentSelectedUser && (
+                  <div
+                    style={{
+                      padding: "0.85rem 1rem",
+                      borderRadius: "var(--radius-sm)",
+                      background: "rgba(59, 130, 246, 0.08)",
+                      border: "1px solid rgba(59, 130, 246, 0.25)",
+                      marginBottom: "1.25rem",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      flexWrap: "wrap",
+                      gap: "0.5rem",
+                    }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          fontWeight: 700,
+                          fontSize: "0.95rem",
+                          color: "var(--text-main)",
+                        }}
+                      >
+                        {currentSelectedUser.name}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: "0.85rem",
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        {currentSelectedUser.email}
+                      </div>
+                    </div>
+                    <span
+                      className="badge badge-success"
+                      style={{
+                        fontSize: "0.75rem",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.25rem",
+                      }}
+                    >
+                      ✓ Verified in VisMrit-ME
+                    </span>
+                  </div>
+                )}
+
+                <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    onClick={() => executeSearch(selectedVismritEmail)}
+                    className="btn btn-primary"
+                    disabled={loading || !selectedVismritEmail}
+                    style={{
+                      flex: 1,
+                      minWidth: "220px",
+                      padding: "0.75rem",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {loading
+                      ? "Checking breaches..."
+                      : `Search Directly for ${selectedVismritEmail || "Selected Email"}`}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsVismritModalOpen(true)}
+                    className="btn btn-secondary"
+                    disabled={loading}
+                    style={{ padding: "0.75rem 1rem", fontSize: "0.9rem" }}
+                    title="Add and verify another email identity in VisMrit-ME"
+                  >
+                    + Add New in VisMrit-ME
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div
+                style={{
+                  padding: "1.75rem 1.25rem",
+                  textAlign: "center",
+                  background: "rgba(255, 255, 255, 0.02)",
+                  borderRadius: "var(--radius-sm)",
+                  border: "1px dashed rgba(255, 255, 255, 0.15)",
+                }}
+              >
+                <div style={{ fontSize: "2.2rem", marginBottom: "0.5rem" }}>🛡️</div>
+                <h4 style={{ margin: "0 0 0.5rem", fontSize: "1.1rem" }}>
+                  No Verified VisMrit-ME Identity Found
+                </h4>
+                <p
+                  style={{
+                    color: "var(--text-secondary)",
+                    fontSize: "0.9rem",
+                    maxWidth: "440px",
+                    margin: "0 auto 1.25rem",
+                    lineHeight: 1.5,
+                  }}
+                >
+                  Add your details and verify them with OTP in VisMrit-ME to
+                  select and search them directly here anytime.
+                </p>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "center",
+                    gap: "0.75rem",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setIsVismritModalOpen(true)}
+                    className="btn btn-primary btn-sm"
+                  >
+                    + Add & Verify in VisMrit-ME
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMode("manual")}
+                    className="btn btn-secondary btn-sm"
+                  >
+                    Add New by Typing Instead
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          /* OPTION 2: Add New by Typing */
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              executeSearch(manualEmail);
+            }}
+          >
+            <div className="form-group" style={{ marginBottom: "1.25rem" }}>
+              <label
+                htmlFor="manual-breach-email"
+                className="form-label"
+                style={{ fontWeight: 600, display: "block", marginBottom: "0.5rem" }}
+              >
+                Enter Email Address
+              </label>
+              <input
+                id="manual-breach-email"
+                type="email"
+                className="form-input"
+                placeholder="name@example.com"
+                value={manualEmail}
+                onChange={(e) => setManualEmail(e.target.value)}
+                required
+                disabled={loading}
+                style={{ width: "100%", padding: "0.75rem 1rem" }}
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={loading || !manualEmail.trim()}
+              style={{ width: "100%", padding: "0.75rem", fontWeight: 600 }}
+            >
+              {loading ? "Checking breaches..." : "Check Breaches"}
+            </button>
+          </form>
+        )}
       </div>
 
       {/* Error Message */}
@@ -719,6 +1047,13 @@ export const BreachCheckPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* VisMrit-ME Input Modal for Adding New Verified Identity */}
+      <VismritInputModal
+        isOpen={isVismritModalOpen}
+        onClose={() => setIsVismritModalOpen(false)}
+        onSuccess={handleVismritModalSuccess}
+      />
     </div>
   );
 };
