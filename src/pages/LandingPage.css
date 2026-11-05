@@ -36,15 +36,8 @@
   margin: 0 auto 1.5rem;
   width: 54px;
   height: 54px;
-  font-size: 1.8rem;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-md);
-  background: var(--accent-gradient);
-  color: #ffffff;
-  box-shadow: 0 0 20px rgba(0, 230, 246, 0.35);
+  display: block;
+  filter: drop-shadow(0 0 16px rgba(89, 172, 255, 0.45));
 }
 
 .non-login-title {

@@ -223,14 +223,8 @@ textarea {
 .brand-logo {
   width: 32px;
   height: 32px;
-  border-radius: var(--radius-sm);
-  background: var(--accent-gradient);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-weight: 800;
-  box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+  display: block;
+  flex-shrink: 0;
 }
 
 .brand-text {

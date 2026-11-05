@@ -7,13 +7,14 @@ import {
   Show,
 } from "@clerk/react";
 import { ThemeSwitcher } from "./ThemeSwitcher";
+import { Logo } from "./Logo";
 
 export const Header: React.FC = () => {
   return (
     <header className="navbar">
       <div className="navbar-inner">
         <Link to="/" className="brand-link">
-          <div className="brand-logo">V</div>
+          <Logo className="brand-logo" />
           <span className="brand-text">Vismrit</span>
         </Link>
 
