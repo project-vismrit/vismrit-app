@@ -15,4 +15,15 @@ export interface VpnConfigResponse {
   config: string;
 }
 
+export interface VpnConnectPayload {
+  v: number;
+  serverId: string;
+  serverName: string;
+  config: string;
+  token?: string;
+  session?: string;
+  clientIp?: string;
+  ts: number;
+}
+
 export type VpnStatus = "idle" | "loading" | "success" | "error";

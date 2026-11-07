@@ -1,8 +1,9 @@
-import { useAction } from "convex/react";
 import { useUser } from "@clerk/react";
-import React, { useEffect, useState, useCallback } from "react";
+import { useAction } from "convex/react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../convex/_generated/api";
+import { VismritInputModal } from "../features/users/components/VismritInputModal";
 import {
   ActiveUser,
   getActiveUser,
@@ -10,7 +11,6 @@ import {
   saveVerifiedUser,
   USER_UPDATED_EVENT,
 } from "../features/users/userStorage";
-import { VismritInputModal } from "../features/users/components/VismritInputModal";
 
 export interface BreachItem {
   breach: string;
@@ -39,7 +39,8 @@ export const BreachCheckPage: React.FC = () => {
   const getUsers = useAction(api.encryption.getUsers);
 
   // Verified identities from VisMrit-ME
-  const [verifiedList, setVerifiedList] = useState<ActiveUser[]>(getVerifiedUsers);
+  const [verifiedList, setVerifiedList] =
+    useState<ActiveUser[]>(getVerifiedUsers);
   const [isVismritModalOpen, setIsVismritModalOpen] = useState(false);
 
   // Default to typing mode if no VisMrit-ME emails exist yet
@@ -115,7 +116,7 @@ export const BreachCheckPage: React.FC = () => {
   useEffect(() => {
     if (verifiedList.length > 0) {
       const exists = verifiedList.some(
-        (u) => u.email.toLowerCase() === selectedEmail.toLowerCase()
+        (u) => u.email.toLowerCase() === selectedEmail.toLowerCase(),
       );
       if (!exists && selectedEmail !== "__add_new__") {
         setSelectedEmail(verifiedList[0].email);
@@ -152,7 +153,7 @@ export const BreachCheckPage: React.FC = () => {
     try {
       // 1. Fetch from breach-analytics to get breach names and all details in one request
       const analyticsRes = await fetch(
-        `https://api.xposedornot.com/v1/breach-analytics?email=${encodeURIComponent(cleanEmail)}`
+        `https://api.xposedornot.com/v1/breach-analytics?email=${encodeURIComponent(cleanEmail)}`,
       );
 
       if (analyticsRes.status === 404) {
@@ -186,7 +187,7 @@ export const BreachCheckPage: React.FC = () => {
 
       // 2. Fallback: check-email endpoint
       const checkRes = await fetch(
-        `https://api.xposedornot.com/v1/check-email/${encodeURIComponent(cleanEmail)}`
+        `https://api.xposedornot.com/v1/check-email/${encodeURIComponent(cleanEmail)}`,
       );
 
       if (checkRes.status === 404) {
@@ -223,7 +224,7 @@ export const BreachCheckPage: React.FC = () => {
       setError(
         msg.includes("Failed to fetch")
           ? "Network error (possibly connection or CORS issue). Please check connection."
-          : msg
+          : msg,
       );
     } finally {
       setLoading(false);
@@ -253,7 +254,7 @@ export const BreachCheckPage: React.FC = () => {
 
     try {
       const res = await fetch(
-        `https://api.xposedornot.com/v1/breaches?breach_id=${encodeURIComponent(breachName)}`
+        `https://api.xposedornot.com/v1/breaches?breach_id=${encodeURIComponent(breachName)}`,
       );
       if (res.ok) {
         const d = await res.json();
@@ -297,7 +298,9 @@ export const BreachCheckPage: React.FC = () => {
   };
 
   return (
-    <div style={{ maxWidth: "700px", margin: "2.5rem auto", padding: "0 1rem" }}>
+    <div
+      style={{ maxWidth: "700px", margin: "2.5rem auto", padding: "0 1rem" }}
+    >
       {/* Back button */}
       <div style={{ marginBottom: "1.5rem" }}>
         <Link
@@ -317,7 +320,9 @@ export const BreachCheckPage: React.FC = () => {
 
       {/* Header */}
       <div style={{ marginBottom: "2rem" }}>
-        <h1 style={{ fontSize: "2rem", fontWeight: 800, marginBottom: "0.5rem" }}>
+        <h1
+          style={{ fontSize: "2rem", fontWeight: 800, marginBottom: "0.5rem" }}
+        >
           Email Breach Checker
         </h1>
         <p style={{ color: "var(--text-secondary)", fontSize: "0.95rem" }}>
@@ -327,7 +332,10 @@ export const BreachCheckPage: React.FC = () => {
       </div>
 
       {/* Simplified Search Card: Select Option + Add New + Search */}
-      <div className="card" style={{ padding: "1.5rem", marginBottom: "1.5rem" }}>
+      <div
+        className="card"
+        style={{ padding: "1.5rem", marginBottom: "1.5rem" }}
+      >
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -338,7 +346,11 @@ export const BreachCheckPage: React.FC = () => {
           <label
             htmlFor="email-search-field"
             className="form-label"
-            style={{ fontWeight: 600, display: "block", marginBottom: "0.5rem" }}
+            style={{
+              fontWeight: 600,
+              display: "block",
+              marginBottom: "0.5rem",
+            }}
           >
             {isTypingNew ? "Enter Email Address" : "Select Email"}
           </label>
@@ -407,16 +419,28 @@ export const BreachCheckPage: React.FC = () => {
                 }
               }}
               disabled={loading}
-              style={{ padding: "0.75rem 1rem", fontWeight: 600, whiteSpace: "nowrap" }}
+              style={{
+                padding: "0.75rem 1rem",
+                fontWeight: 600,
+                whiteSpace: "nowrap",
+              }}
             >
-              {isTypingNew && verifiedList.length > 0 ? "Select Saved" : "+ Add New"}
+              {isTypingNew && verifiedList.length > 0
+                ? "Select Saved"
+                : "+ Add New"}
             </button>
 
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={loading || (isTypingNew ? !manualEmail.trim() : !selectedEmail)}
-              style={{ padding: "0.75rem 1.5rem", fontWeight: 600, whiteSpace: "nowrap" }}
+              disabled={
+                loading || (isTypingNew ? !manualEmail.trim() : !selectedEmail)
+              }
+              style={{
+                padding: "0.75rem 1.5rem",
+                fontWeight: 600,
+                whiteSpace: "nowrap",
+              }}
             >
               {loading ? "Searching..." : "Search"}
             </button>
@@ -433,7 +457,12 @@ export const BreachCheckPage: React.FC = () => {
               gap: "0.5rem",
             }}
           >
-            <span style={{ fontSize: "0.8rem", color: "var(--text-muted, #94a3b8)" }}>
+            <span
+              style={{
+                fontSize: "0.8rem",
+                color: "var(--text-muted, #94a3b8)",
+              }}
+            >
               {!isTypingNew && selectedEmail
                 ? "✓ Verified VisMrit-ME Identity"
                 : "Type any email address to check"}
@@ -484,7 +513,9 @@ export const BreachCheckPage: React.FC = () => {
             background: "rgba(34, 197, 94, 0.08)",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+          <div
+            style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}
+          >
             <span style={{ fontSize: "1.8rem" }}>🛡️</span>
             <div>
               <h3 style={{ fontSize: "1.2rem", color: "#4ade80", margin: 0 }}>
@@ -582,10 +613,7 @@ export const BreachCheckPage: React.FC = () => {
 
       {/* Breach Detail Popup Modal */}
       {selectedBreach && (
-        <div
-          className="modal-overlay"
-          onClick={() => setSelectedBreach(null)}
-        >
+        <div className="modal-overlay" onClick={() => setSelectedBreach(null)}>
           <div
             className="modal-container"
             style={{ maxWidth: "580px", width: "95%" }}
@@ -602,13 +630,20 @@ export const BreachCheckPage: React.FC = () => {
                 borderBottom: "1px solid var(--border-color)",
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.75rem",
+                }}
+              >
                 {selectedBreach.logo && (
                   <img
                     src={selectedBreach.logo}
                     alt={selectedBreach.breach}
                     onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.display = "none";
+                      (e.currentTarget as HTMLImageElement).style.display =
+                        "none";
                     }}
                     style={{
                       width: "44px",
@@ -621,7 +656,9 @@ export const BreachCheckPage: React.FC = () => {
                   />
                 )}
                 <div>
-                  <h3 style={{ margin: 0, fontSize: "1.3rem", fontWeight: 700 }}>
+                  <h3
+                    style={{ margin: 0, fontSize: "1.3rem", fontWeight: 700 }}
+                  >
                     {selectedBreach.breach}
                   </h3>
                   {selectedBreach.domain && (
@@ -823,7 +860,13 @@ export const BreachCheckPage: React.FC = () => {
                     >
                       Compromised Data Types:
                     </div>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: "0.4rem",
+                      }}
+                    >
                       {selectedBreach.xposed_data
                         .split(";")
                         .filter(Boolean)

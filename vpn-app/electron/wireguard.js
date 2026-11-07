@@ -454,6 +454,37 @@ class WireGuardManager {
       state: stillRunning ? 'CONNECTED' : 'DISCONNECTED'
     };
   }
+
+  /**
+   * Imports or updates a WireGuard configuration file directly from string content.
+   */
+  async importConfig(serverId, configContent) {
+    if (!SAFE_NAME_REGEX.test(serverId)) {
+      throw new Error(`Invalid server identifier: "${serverId}"`);
+    }
+
+    if (!fs.existsSync(this.configsDir)) {
+      fs.mkdirSync(this.configsDir, { recursive: true });
+    }
+
+    const confPath = path.resolve(this.configsDir, `${serverId}.conf`);
+    fs.writeFileSync(confPath, configContent.trim() + '\n', 'utf8');
+
+    if (!this.validateConfigFile(confPath)) {
+      try {
+        fs.unlinkSync(confPath);
+      } catch {}
+      throw new Error(
+        `Imported configuration for "${serverId}" is missing required WireGuard keys or endpoint.`
+      );
+    }
+
+    return {
+      success: true,
+      serverId,
+      filePath: confPath
+    };
+  }
 }
 
 module.exports = WireGuardManager;
