@@ -713,40 +713,6 @@ textarea {
   box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
 }
 
-/* Button 49 Breach Variant (Amber / Gold) */
-.button-49.button-49-breach,
-.button-49.button-49-breach:after {
-  background: linear-gradient(45deg, transparent 5%, #d97706 5%);
-  box-shadow: 6px 0px 0px #f59e0b;
-}
-
-.button-49.button-49-breach:after {
-  background: linear-gradient(
-    45deg,
-    transparent 3%,
-    #f59e0b 3%,
-    #f59e0b 5%,
-    #d97706 5%
-  );
-  text-shadow:
-    -3px -3px 0px #fef08a,
-    3px 3px 0px #f59e0b;
-}
-
-/* Breach Card Interactive Hover */
-.breach-item-card:hover {
-  background: rgba(255, 255, 255, 0.08) !important;
-  border-color: rgba(0, 230, 246, 0.45) !important;
-  transform: translateY(-1px);
-}
-
-/* Breach Badge Interactive Hover */
-.breach-badge-btn:hover {
-  background: rgba(245, 158, 11, 0.28) !important;
-  border-color: #f59e0b !important;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
-}
 
 /* Modal Components */
 .modal-overlay {
