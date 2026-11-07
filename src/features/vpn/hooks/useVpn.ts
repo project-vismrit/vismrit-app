@@ -65,7 +65,14 @@ export function useVpn() {
     const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3001";
     const serverObj = servers.find((s) => s.id === serverId);
 
+    const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3001";
+
     try {
+      const token = await getToken();
+      if (!token) {
+        throw new Error("Unable to retrieve session token. Please sign in again.");
+      }
+
       const response = await fetch(`${apiUrl}/api/vpn/config`, {
         method: "POST",
         credentials: "include",
@@ -261,9 +268,18 @@ export function useVpn() {
         `WireGuard configuration for ${serverId} downloaded! Import it into your WireGuard app to connect.`
       );
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "An unexpected error occurred."
-      );
+      const rawMsg = err instanceof Error ? err.message : "An unexpected error occurred.";
+      if (
+        rawMsg.toLowerCase().includes("failed to fetch") ||
+        rawMsg.toLowerCase().includes("networkerror") ||
+        rawMsg.toLowerCase().includes("load failed")
+      ) {
+        setError(
+          `Could not connect to the VPN API server at ${apiUrl}. Please ensure the VPN backend is running ('npm run server:vpn').`
+        );
+      } else {
+        setError(rawMsg);
+      }
     } finally {
       setLoading(false);
     }

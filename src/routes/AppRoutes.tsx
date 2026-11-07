@@ -6,6 +6,7 @@ import { Header } from "../components/Header";
 import { Logo } from "../components/Logo";
 import { ProtectedRoute } from "../components/ProtectedRoute";
 import VpnPage from "../features/vpn/VpnPage";
+import { DashboardPage } from "../pages/DashboardPage";
 import { HomePage } from "../pages/HomePage";
 import { LandingPage } from "../pages/LandingPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
@@ -55,6 +56,14 @@ export const AppRoutes: React.FC = () => {
         />
 
         {/* Feature routes strictly protected behind authentication */}
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <DashboardPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/users"
           element={
