@@ -696,6 +696,26 @@ textarea {
     3px 3px 0px #f59e0b;
 }
 
+/* Button 49 Alerts Variant (Crimson / Red) */
+.button-49.button-49-alerts,
+.button-49.button-49-alerts:after {
+  background: linear-gradient(45deg, transparent 5%, #c2301d 5%);
+  box-shadow: 6px 0px 0px #e0604f;
+}
+
+.button-49.button-49-alerts:after {
+  background: linear-gradient(
+    45deg,
+    transparent 3%,
+    #e0604f 3%,
+    #e0604f 5%,
+    #c2301d 5%
+  );
+  text-shadow:
+    -3px -3px 0px #fca5a5,
+    3px 3px 0px #e0604f;
+}
+
 
 /* Breach Card Interactive Hover */
 .breach-item-card:hover {

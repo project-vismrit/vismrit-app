@@ -155,6 +155,15 @@ export const HomePage: React.FC = () => {
         >
           Dashboard
         </button>
+        {/* Cyber Safety Alerts button redirects to alerts page */}
+        <button
+          className="button-49 button-49-alerts"
+          role="button"
+          data-text="ALERTS"
+          onClick={() => navigate("/alerts")}
+        >
+          Alerts
+        </button>
       </div>
 
       {/* Data Entry Modal */}

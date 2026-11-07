@@ -12,6 +12,7 @@ import { LandingPage } from "../pages/LandingPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { UsersPage } from "../pages/UsersPage";
 import { BreachCheckPage } from "../pages/BreachCheckPage";
+import { AlertSMSBombing } from "../pages/AlertSMSBombing";
 
 /**
  * Root Layout wrapper with sticky navigation and footer.
@@ -86,6 +87,22 @@ export const AppRoutes: React.FC = () => {
           element={
             <ProtectedRoute>
               <BreachCheckPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/alerts"
+          element={
+            <ProtectedRoute>
+              <AlertSMSBombing />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/alert-sms-bombing"
+          element={
+            <ProtectedRoute>
+              <AlertSMSBombing />
             </ProtectedRoute>
           }
         />
