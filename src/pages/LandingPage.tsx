@@ -1,12 +1,13 @@
 import { SignInButton, SignUpButton } from "@clerk/react";
 import React from "react";
+import { Logo } from "../components/Logo";
 import "./LandingPage.css";
 
 export const LandingPage: React.FC = () => {
   return (
     <div className="non-login-container">
       <div className="non-login-card">
-        <div className="brand-logo non-login-logo">V</div>
+        <Logo className="non-login-logo" />
         <h1 className="non-login-title">Login to Access</h1>
         <p className="non-login-subtitle">
           Please sign in to access VisMrit features and services.

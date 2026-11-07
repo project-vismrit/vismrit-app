@@ -6,12 +6,19 @@ export const VpnCard: React.FC = () => {
     servers,
     selectedServerId,
     setSelectedServerId,
+    connectInDesktopApp,
     downloadConfig,
+    desktopToken,
+    deepLinkUrl,
+    copyDesktopToken,
+    copiedToken,
     loading,
     error,
     message,
     isSignedIn,
   } = useVpn();
+
+  const selectedServer = servers.find((s) => s.id === selectedServerId);
 
   return (
     <div
@@ -59,7 +66,7 @@ export const VpnCard: React.FC = () => {
             </h2>
           </div>
           <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
-            Generate and download encrypted tunnel configurations for WireGuard.
+            Connect instantly with our high-speed desktop app or export your private tunnel configuration.
           </p>
         </div>
 
@@ -136,20 +143,96 @@ export const VpnCard: React.FC = () => {
           </select>
         </div>
 
+        {/* Primary Action: Direct Desktop App Redirect & Launch */}
         <button
           type="button"
           className="btn btn-primary"
-          onClick={() => downloadConfig()}
+          onClick={() => connectInDesktopApp()}
           disabled={loading}
-          style={{ height: "42px" }}
+          style={{
+            height: "42px",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "0.5rem",
+            fontWeight: 600,
+          }}
         >
-          {loading ? "Allocating Tunnel..." : "Download WireGuard Config (.conf)"}
+          {loading ? (
+            "Opening Desktop App..."
+          ) : (
+            <>
+              <span>⚡</span> Connect in VisMrit VPN Desktop
+            </>
+          )}
         </button>
       </div>
 
+      {/* Desktop App Launched Feedback Card */}
+      {desktopToken && (
+        <div
+          style={{
+            marginTop: "1.5rem",
+            padding: "1rem",
+            background: "rgba(59, 130, 246, 0.08)",
+            border: "1px solid rgba(59, 130, 246, 0.25)",
+            borderRadius: "var(--radius-md)",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "0.75rem",
+              marginBottom: "0.75rem",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              <span style={{ fontSize: "1.1rem" }}>🚀</span>
+              <strong style={{ fontSize: "0.95rem" }}>
+                VisMrit VPN Desktop Launched for {selectedServer?.name || selectedServerId}
+              </strong>
+            </div>
+
+            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+              {deepLinkUrl && (
+                <a
+                  href={deepLinkUrl}
+                  className="btn btn-sm btn-primary"
+                  style={{ textDecoration: "none", fontSize: "0.8rem", padding: "0.35rem 0.75rem" }}
+                >
+                  Launch App Again
+                </a>
+              )}
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={copyDesktopToken}
+                style={{
+                  fontSize: "0.8rem",
+                  padding: "0.35rem 0.75rem",
+                  background: copiedToken ? "var(--success)" : "rgba(255, 255, 255, 0.1)",
+                  color: "#fff",
+                  border: "1px solid var(--border-color)",
+                }}
+              >
+                {copiedToken ? "✓ Token Copied" : "📋 Copy Session Token"}
+              </button>
+            </div>
+          </div>
+
+          <p style={{ fontSize: "0.825rem", color: "var(--text-secondary)", margin: 0 }}>
+            The desktop client will automatically configure and establish your encrypted tunnel. If the app didn&apos;t launch automatically, click <strong>Launch App Again</strong> or copy the session token and paste it inside the desktop app.
+          </p>
+        </div>
+      )}
+
+      {/* Manual / Fallback Download Options */}
       <div
         style={{
-          marginTop: "1.25rem",
+          marginTop: "1.5rem",
           paddingTop: "1rem",
           borderTop: "1px solid var(--border-color)",
           display: "flex",
@@ -157,13 +240,30 @@ export const VpnCard: React.FC = () => {
           alignItems: "center",
           flexWrap: "wrap",
           gap: "0.75rem",
-          fontSize: "0.8rem",
+          fontSize: "0.85rem",
           color: "var(--text-muted)",
         }}
       >
         <span>
-          💡 Import into the official <strong>WireGuard</strong> client app (Windows, Mac, iOS, Android, Linux).
+          Prefer standard WireGuard client?{" "}
+          <button
+            type="button"
+            onClick={() => downloadConfig()}
+            disabled={loading}
+            style={{
+              background: "none",
+              border: "none",
+              color: "var(--accent-primary)",
+              textDecoration: "underline",
+              cursor: "pointer",
+              padding: 0,
+              fontSize: "0.85rem",
+            }}
+          >
+            Download WireGuard Config (.conf)
+          </button>
         </span>
+
         {!isSignedIn && (
           <span style={{ color: "var(--warning)", fontWeight: 500 }}>
             Sign in required to request peer

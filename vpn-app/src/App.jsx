@@ -13,7 +13,9 @@ const api = isElectron
       getStatus: async () => ({ connected: false, state: 'DISCONNECTED', serverId: null }),
       isElevated: async () => false,
       connect: async (id) => ({ success: true, state: 'CONNECTED', serverId: id }),
-      disconnect: async () => ({ success: true, state: 'DISCONNECTED' })
+      disconnect: async () => ({ success: true, state: 'DISCONNECTED' }),
+      connectWithToken: async (token) => ({ success: true, serverId: 'web-session', state: 'CONNECTED' }),
+      onConnectRequest: () => () => {}
     };
 
 export default function App() {
@@ -24,6 +26,11 @@ export default function App() {
   const [isElevated, setIsElevated] = useState(false);
   const [error, setError] = useState(null);
   const [loadingServers, setLoadingServers] = useState(true);
+
+  // Deep link session info & token connection input
+  const [sessionBadge, setSessionBadge] = useState(null);
+  const [showTokenInput, setShowTokenInput] = useState(false);
+  const [tokenInput, setTokenInput] = useState('');
 
   // Authoritative real status fetch directly from Windows service state
   const syncRealStatus = useCallback(async () => {
@@ -72,6 +79,37 @@ export default function App() {
     return () => clearInterval(interval);
   }, [loadServers, syncRealStatus]);
 
+  // Listen for automated deep link / protocol launch requests from VisMrit Web
+  useEffect(() => {
+    if (!api.onConnectRequest) return;
+    const unsub = api.onConnectRequest(async (data) => {
+      if (!data || !data.serverId) return;
+      setError(null);
+      setSessionBadge(data.serverName || data.serverId);
+      await loadServers();
+      setSelectedServer(data.serverId);
+
+      if (data.autoConnect) {
+        setPendingAction('CONNECTING');
+        try {
+          const res = await api.connect(data.serverId);
+          if (res && !res.success && res.error) {
+            setError(res.error);
+          }
+        } catch (err) {
+          setError(err.message || 'Connection failed');
+        } finally {
+          await syncRealStatus();
+          setPendingAction(null);
+        }
+      }
+    });
+
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
+  }, [loadServers, syncRealStatus]);
+
   // Connect / Disconnect handler with Administrator handling
   const handleToggle = async () => {
     setError(null);
@@ -109,6 +147,35 @@ export default function App() {
     }
   };
 
+  // Connect manually using token / session code from web
+  const handleConnectWithToken = async (e) => {
+    e?.preventDefault();
+    const raw = tokenInput.trim();
+    if (!raw) return;
+
+    setError(null);
+    setPendingAction('CONNECTING');
+    try {
+      const res = await api.connectWithToken(raw);
+      if (res && res.success) {
+        setSessionBadge(res.serverName || res.serverId);
+        await loadServers();
+        if (res.serverId) {
+          setSelectedServer(res.serverId);
+        }
+        setTokenInput('');
+        setShowTokenInput(false);
+      } else {
+        setError(res?.error || 'Failed to connect using token.');
+      }
+    } catch (err) {
+      setError(err.message || 'Token connection failed.');
+    } finally {
+      await syncRealStatus();
+      setPendingAction(null);
+    }
+  };
+
   const displayStatus = pendingAction || realState;
   const isConnected = realState === 'CONNECTED' && !pendingAction;
   const isBusy = Boolean(pendingAction);
@@ -118,8 +185,21 @@ export default function App() {
       {/* Header */}
       <header className="vpn-header">
         <div className="vpn-logo">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 308 320"
+            role="img"
+            aria-label="V logo"
+          >
+            <defs>
+              <linearGradient id="v-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="var(--logo-start, #66CCFF)" />
+                <stop offset="50%" stopColor="var(--logo-middle, #59ACFF)" />
+                <stop offset="100%" stopColor="var(--logo-end, #4388E8)" />
+              </linearGradient>
+            </defs>
+            <path d="M0 0 H86 L154 204 V320 H114 Z" fill="var(--logo-start, #66CCFF)" />
+            <path d="M154 204 L223 0 H308 L193 320 H154 Z" fill="var(--logo-end, #59ACFF)" />
           </svg>
           <span className="title">Vismrit VPN</span>
         </div>
@@ -136,6 +216,27 @@ export default function App() {
 
       {/* Main Connection Card */}
       <main className="vpn-main">
+        {/* Session Banner if connected via web token */}
+        {sessionBadge && (
+          <div
+            style={{
+              padding: '6px 10px',
+              borderRadius: '6px',
+              background: 'rgba(0, 230, 246, 0.1)',
+              border: '1px solid rgba(0, 230, 246, 0.3)',
+              color: 'var(--accent-cyan)',
+              fontSize: '11px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: '10px',
+            }}
+          >
+            <span>🔗 Session: <strong>{sessionBadge}</strong></span>
+            <span style={{ fontSize: '10px', opacity: 0.8 }}>Web Verified</span>
+          </div>
+        )}
+
         {/* Local Server Registry Selection */}
         <div className="field-group">
           <label htmlFor="server-select" className="field-label">
@@ -160,6 +261,37 @@ export default function App() {
               )}
             </select>
           </div>
+        </div>
+
+        {/* Token / Session Code Collapsible Panel */}
+        <div className="token-section">
+          <button
+            type="button"
+            className="token-toggle-btn"
+            onClick={() => setShowTokenInput(!showTokenInput)}
+          >
+            {showTokenInput ? '▾ Hide Session Code Input' : '▸ Connect via Token / Session Code'}
+          </button>
+
+          {showTokenInput && (
+            <form onSubmit={handleConnectWithToken} className="token-form">
+              <input
+                type="text"
+                className="token-input"
+                placeholder="Paste session token or URL..."
+                value={tokenInput}
+                onChange={(e) => setTokenInput(e.target.value)}
+                disabled={isBusy}
+              />
+              <button
+                type="submit"
+                className="token-submit-btn"
+                disabled={isBusy || !tokenInput.trim()}
+              >
+                Connect
+              </button>
+            </form>
+          )}
         </div>
 
         {/* Action Button */}
@@ -206,7 +338,7 @@ export default function App() {
             ? `Active tunnel: ${selectedServer} (WireGuard Service Running)`
             : isElevated
             ? 'Administrator privileges active: Ready to establish tunnel'
-            : 'Select a validated server to establish encrypted tunnel'}
+            : 'Select server or open from VisMrit Web to connect'}
         </span>
       </footer>
     </div>

@@ -1,6 +1,7 @@
 import { useAuth } from "@clerk/react";
 import React from "react";
 import { Navigate } from "react-router-dom";
+import { Logo } from "./Logo";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -12,7 +13,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   if (!isLoaded) {
     return (
       <div className="auth-loading-screen">
-        <div className="brand-logo non-login-logo">V</div>
+        <Logo className="non-login-logo" />
         <p className="auth-loading-text">Verifying Session...</p>
       </div>
     );

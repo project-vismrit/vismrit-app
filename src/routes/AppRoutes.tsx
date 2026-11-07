@@ -3,6 +3,7 @@ import React from "react";
 import { Outlet, Route, Routes } from "react-router-dom";
 import { Footer } from "../components/Footer";
 import { Header } from "../components/Header";
+import { Logo } from "../components/Logo";
 import { ProtectedRoute } from "../components/ProtectedRoute";
 import VpnPage from "../features/vpn/VpnPage";
 import { DashboardPage } from "../pages/DashboardPage";
@@ -36,7 +37,7 @@ export const AppRoutes: React.FC = () => {
         <Header />
         <main className="main-content">
           <div className="auth-loading-screen">
-            <div className="brand-logo non-login-logo">V</div>
+            <Logo className="non-login-logo" />
             <p className="auth-loading-text">Verifying Session...</p>
           </div>
         </main>

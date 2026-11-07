@@ -33,3 +33,11 @@ dist-ssr
 # OS generated files
 .DS_Store
 Thumbs.db
+
+
+# WireGuard dynamic imported tunnel configs
+vpn-app/configs/*.conf
+!vpn-app/configs/ap-tokyo.conf
+!vpn-app/configs/eu-central.conf
+!vpn-app/configs/local-test.conf
+!vpn-app/configs/us-east.conf
