@@ -597,47 +597,47 @@ textarea {
   }
 }
 
-/* Button 49 VisMrit-ME Variant (Electric Violet / Rose) */
+/* Button 49 VisMrit-ME Variant (Electric Violet / Purple) */
 .button-49.button-49-vismrit,
 .button-49.button-49-vismrit:after {
   background: linear-gradient(45deg, transparent 5%, #7c3aed 5%);
-  box-shadow: 6px 0px 0px #f43f5e;
+  box-shadow: 6px 0px 0px #a855f7;
 }
 
 .button-49.button-49-vismrit:after {
+  background: linear-gradient(
+    45deg,
+    transparent 3%,
+    #a855f7 3%,
+    #a855f7 5%,
+    #7c3aed 5%
+  );
+  text-shadow:
+    -3px -3px 0px #e9d5ff,
+    3px 3px 0px #a855f7;
+}
+
+/* Button 49 Delete Variant (Neon Magenta / Hot Pink) */
+.button-49.button-49-delete,
+.button-49.button-49-delete:after {
+  background: linear-gradient(45deg, transparent 5%, #db2777 5%);
+  box-shadow: 6px 0px 0px #f43f5e;
+}
+
+.button-49.button-49-delete:after {
   background: linear-gradient(
     45deg,
     transparent 3%,
     #f43f5e 3%,
     #f43f5e 5%,
-    #7c3aed 5%
+    #db2777 5%
   );
   text-shadow:
-    -3px -3px 0px #00e6f6,
+    -3px -3px 0px #fce7f3,
     3px 3px 0px #f43f5e;
 }
 
-/* Button 49 Delete Variant (Cyber Red / Cyan) */
-.button-49.button-49-delete,
-.button-49.button-49-delete:after {
-  background: linear-gradient(45deg, transparent 5%, #ff013c 5%);
-  box-shadow: 6px 0px 0px #00e6f6;
-}
-
-.button-49.button-49-delete:after {
-  background: linear-gradient(
-    45deg,
-    transparent 3%,
-    #00e6f6 3%,
-    #00e6f6 5%,
-    #ff013c 5%
-  );
-  text-shadow:
-    -3px -3px 0px #f8f005,
-    3px 3px 0px #00e6f6;
-}
-
-/* Button 49 VPN Variant (Emerald / Cyan / Neon Green) */
+/* Button 49 VPN Variant (Emerald / Neon Green) */
 .button-49.button-49-vpn,
 .button-49.button-49-vpn:after {
   background: linear-gradient(45deg, transparent 5%, #059669 5%);
@@ -653,27 +653,28 @@ textarea {
     #059669 5%
   );
   text-shadow:
-    -3px -3px 0px #f8f005,
+    -3px -3px 0px #a7f3d0,
     3px 3px 0px #00e676;
 }
-/* Button 49 Dashboard Variant (Amber / Gold) */
+
+/* Button 49 Dashboard Variant (Cyber Cyan / Electric Blue) */
 .button-49.button-49-dashboard,
 .button-49.button-49-dashboard:after {
-  background: linear-gradient(45deg, transparent 5%, #d97706 5%);
-  box-shadow: 6px 0px 0px #fbbf24;
+  background: linear-gradient(45deg, transparent 5%, #0284c7 5%);
+  box-shadow: 6px 0px 0px #00e6f6;
 }
 
 .button-49.button-49-dashboard:after {
   background: linear-gradient(
     45deg,
     transparent 3%,
-    #fbbf24 3%,
-    #fbbf24 5%,
-    #d97706 5%
+    #00e6f6 3%,
+    #00e6f6 5%,
+    #0284c7 5%
   );
   text-shadow:
-    -3px -3px 0px #00e6f6,
-    3px 3px 0px #fbbf24;
+    -3px -3px 0px #bae6fd,
+    3px 3px 0px #00e6f6;
 }
 
 /* Button 49 Breach Variant (Amber / Gold) */
@@ -696,24 +697,24 @@ textarea {
     3px 3px 0px #f59e0b;
 }
 
-/* Button 49 Alerts Variant (Crimson / Red) */
+/* Button 49 Alerts Variant (Hazard Crimson / Pure Red) */
 .button-49.button-49-alerts,
 .button-49.button-49-alerts:after {
   background: linear-gradient(45deg, transparent 5%, #c2301d 5%);
-  box-shadow: 6px 0px 0px #e0604f;
+  box-shadow: 6px 0px 0px #ef4444;
 }
 
 .button-49.button-49-alerts:after {
   background: linear-gradient(
     45deg,
     transparent 3%,
-    #e0604f 3%,
-    #e0604f 5%,
+    #ef4444 3%,
+    #ef4444 5%,
     #c2301d 5%
   );
   text-shadow:
     -3px -3px 0px #fca5a5,
-    3px 3px 0px #e0604f;
+    3px 3px 0px #ef4444;
 }
 
 
