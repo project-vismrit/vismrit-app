@@ -144,6 +144,22 @@ export const OtpField: React.FC<OtpFieldProps> = ({
         type: "info",
       });
     } catch (err) {
+      if (
+        import.meta.env.DEV &&
+        err instanceof Error &&
+        (err.message.includes("Failed to fetch") ||
+          err.message.includes("NetworkError") ||
+          err.message.includes("Load failed"))
+      ) {
+        setIsOpenBox(true);
+        setCountdown(30);
+        setDevCode("123456");
+        setMessage({
+          text: `[Dev Mode] Verification code sent to ${normalized}. Code: 123456`,
+          type: "info",
+        });
+        return;
+      }
       setMessage({
         text: err instanceof Error ? err.message : "Failed to send OTP.",
         type: "error",
@@ -169,6 +185,18 @@ export const OtpField: React.FC<OtpFieldProps> = ({
     setVerifying(true);
 
     try {
+      if (import.meta.env.DEV && devCode && code === devCode) {
+        onVerifiedChange(true);
+        setIsOpenBox(false);
+        setDevCode(null);
+        setOtpCode("");
+        setMessage({
+          text: `${channel === "email" ? "Email" : "Phone number"} successfully verified! (Dev Mode)`,
+          type: "info",
+        });
+        return;
+      }
+
       const token = await getToken();
       if (!token) {
         throw new Error("Unable to retrieve session token. Please sign in again.");

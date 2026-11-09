@@ -75,6 +75,7 @@ export const VismritInputModal: React.FC<VismritInputModalProps> = ({
         id: userId,
         name: name.trim(),
         email: email.trim().toLowerCase(),
+        phoneNumber: normalizedPhone,
       };
 
       // Sync active VisMrit identity

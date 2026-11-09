@@ -148,6 +148,190 @@
   max-width: 56ch;
 }
 
+/* =========================================================================
+   Secure from SMS Bombing Section
+   ========================================================================= */
+.alert-sms-page .protect-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 28px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+.alert-sms-page .protect-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+
+.alert-sms-page .protect-card-title {
+  font: 700 1.35rem/1.2 var(--head);
+  margin: 0 0 4px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+
+.alert-sms-page .protect-card-subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.alert-sms-page .protect-form-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+@media (max-width: 768px) {
+  .alert-sms-page .protect-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.alert-sms-page .form-label-custom {
+  font: 600 0.9rem/1.2 var(--body);
+  display: block;
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+
+.alert-sms-page .form-select-custom {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font: 500 15px var(--body);
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.alert-sms-page .form-select-custom:focus {
+  border-color: var(--link);
+}
+
+.alert-sms-page .btn-submit-protect {
+  background: var(--red);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 24px;
+  font: 700 15px var(--head);
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.1s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  height: 44px;
+}
+
+.alert-sms-page .btn-submit-protect:hover:not(:disabled) {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.alert-sms-page .btn-submit-protect:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.alert-sms-page .toggle-mode-btn {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  padding: 11px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  font: 600 14px var(--body);
+  transition: background 0.15s;
+  white-space: nowrap;
+  height: 44px;
+}
+
+.alert-sms-page .toggle-mode-btn:hover {
+  background: var(--bg);
+}
+
+.alert-sms-page .consent-row {
+  margin-top: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--ink);
+  cursor: pointer;
+  user-select: none;
+}
+
+.alert-sms-page .result-box {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  animation: fadeIn 0.2s ease-out;
+}
+
+.alert-sms-page .result-box-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.alert-sms-page .result-box pre {
+  margin: 8px 0 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: Consolas, monospace;
+  font-size: 13px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+}
+
+.alert-sms-page .endpoint-toggle-link {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 0.82rem;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  margin-top: 10px;
+  display: inline-block;
+}
+
+.alert-sms-page .endpoint-input {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+  margin-top: 6px;
+  outline: none;
+}
+
+/* =========================================================================
+   Columns & Guidance Section
+   ========================================================================= */
 .alert-sms-page .cols {
   display: grid;
   grid-template-columns: 1fr 1fr;

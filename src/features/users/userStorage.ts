@@ -4,6 +4,7 @@ export interface ActiveUser {
   id: Id<"users">;
   name: string;
   email: string;
+  phoneNumber?: string;
 }
 
 export const ACTIVE_USER_STORAGE_KEY = "vismrit_active_user";
