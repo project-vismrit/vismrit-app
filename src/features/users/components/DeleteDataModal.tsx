@@ -1,3 +1,4 @@
+import { useAuth } from "@clerk/react";
 import { useMutation } from "convex/react";
 import React, { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
@@ -20,6 +21,7 @@ export const DeleteDataModal: React.FC<DeleteDataModalProps> = ({
   onSuccess,
   onSwitchToInput,
 }) => {
+  const { userId: clerkUserId } = useAuth();
   const [manualId, setManualId] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -41,14 +43,14 @@ export const DeleteDataModal: React.FC<DeleteDataModalProps> = ({
       setLoading(true);
       setError("");
 
-      await deleteUser({ id: idToDelete });
+      await deleteUser({ id: idToDelete, ownerId: clerkUserId || undefined });
 
       const deletedName = currentUser?.name;
 
       if (currentUser?.id === idToDelete) {
-        setActiveUser(null);
+        setActiveUser(null, clerkUserId);
       }
-      removeVerifiedUser(idToDelete);
+      removeVerifiedUser(idToDelete, clerkUserId);
 
       setManualId("");
       onSuccess(deletedName, idToDelete);

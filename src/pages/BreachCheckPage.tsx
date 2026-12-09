@@ -1,7 +1,7 @@
 import { useUser } from "@clerk/react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { getActiveUser } from "../features/users/userStorage";
+import { getActiveUser, getVerifiedUsers } from "../features/users/userStorage";
 
 export interface BreachItem {
   breach: string;
@@ -13,9 +13,9 @@ export interface BreachItem {
   references?: string;
   searchable?: string;
   verified?: string;
-  xposed_data: string;
-  xposed_date: string;
-  xposed_records: number;
+  exposed_data: string;
+  exposed_date: string;
+  exposed_records: number;
 }
 
 interface CheckResult {
@@ -26,10 +26,56 @@ interface CheckResult {
 
 export const BreachCheckPage: React.FC = () => {
   const { user } = useUser();
-  const activeUser = getActiveUser();
+  const activeUser = getActiveUser(user?.id);
+  const verifiedUsers = getVerifiedUsers(user?.id);
+
+  // Registered user emails from VisMrit-ME and authenticated session
+  const registeredEmails = useMemo(() => {
+    const list: Array<{ email: string; name: string; isCurrent: boolean }> = [];
+    const seen = new Set<string>();
+
+    if (activeUser?.email) {
+      const e = activeUser.email.trim().toLowerCase();
+      seen.add(e);
+      list.push({ email: activeUser.email, name: `${activeUser.name} (Active Profile)`, isCurrent: true });
+    }
+
+    verifiedUsers.forEach((u) => {
+      if (u.email) {
+        const e = u.email.trim().toLowerCase();
+        if (!seen.has(e)) {
+          seen.add(e);
+          list.push({ email: u.email, name: `${u.name} (VisMrit-ME)`, isCurrent: false });
+        }
+      }
+    });
+
+    if (user?.primaryEmailAddress?.emailAddress) {
+      const e = user.primaryEmailAddress.emailAddress.trim().toLowerCase();
+      if (!seen.has(e)) {
+        seen.add(e);
+        list.push({
+          email: user.primaryEmailAddress.emailAddress,
+          name: `${user.fullName || "Account"} (Clerk Primary)`,
+          isCurrent: false,
+        });
+      }
+    }
+
+    user?.emailAddresses?.forEach((ea) => {
+      const e = ea.emailAddress.trim().toLowerCase();
+      if (!seen.has(e)) {
+        seen.add(e);
+        list.push({ email: ea.emailAddress, name: "Linked Account Email", isCurrent: false });
+      }
+    });
+
+    return list;
+  }, [activeUser, verifiedUsers, user]);
 
   const defaultEmail =
-    user?.primaryEmailAddress?.emailAddress || activeUser?.email || "";
+    activeUser?.email ||
+    (registeredEmails[0]?.email || user?.primaryEmailAddress?.emailAddress || "");
 
   const [email, setEmail] = useState<string>(defaultEmail);
   const [loading, setLoading] = useState<boolean>(false);
@@ -62,10 +108,12 @@ export const BreachCheckPage: React.FC = () => {
     setResult(null);
     setSelectedBreach(null);
 
+    const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3001";
+
     try {
-      // 1. Fetch from breach-analytics to get breach names and all details in one request
+      // 1. Fetch from threat intelligence proxy to get breach names and all details in one request
       const analyticsRes = await fetch(
-        `https://api.xposedornot.com/v1/breach-analytics?email=${encodeURIComponent(cleanEmail)}`,
+        `${apiUrl}/api/breach/analytics?email=${encodeURIComponent(cleanEmail)}`,
       );
 
       if (analyticsRes.status === 404) {
@@ -83,27 +131,48 @@ export const BreachCheckPage: React.FC = () => {
           const names: string[] = [];
 
           for (const item of detailsList) {
-            map[item.breach.toLowerCase()] = item;
+            const rawData = (item as any).exposed_data || "";
+            const rawDate = (item as any).exposed_date || "";
+            const rawRecords = Number((item as any).exposed_records || 0);
+
+            const normalizedItem: BreachItem = {
+              ...item,
+              exposed_data: rawData,
+              exposed_date: rawDate,
+              exposed_records: rawRecords,
+            };
+
+            map[item.breach.toLowerCase()] = normalizedItem;
             names.push(item.breach);
           }
 
           setDetailsMap(map);
-          setResult({
+          const breachRes: CheckResult = {
             status: "breached",
             breaches: names,
             email: cleanEmail,
-          });
+          };
+          setResult(breachRes);
+          try {
+            const breachKey = user?.id ? `vismrit_${user.id}_latest_breach_check` : "vismrit_latest_breach_check";
+            localStorage.setItem(breachKey, JSON.stringify(breachRes));
+          } catch {}
           return;
         }
       }
 
-      // 2. Fallback: check-email endpoint
+      // 2. Fallback: check-email endpoint via proxy
       const checkRes = await fetch(
-        `https://api.xposedornot.com/v1/check-email/${encodeURIComponent(cleanEmail)}`,
+        `${apiUrl}/api/breach/check?email=${encodeURIComponent(cleanEmail)}`,
       );
 
       if (checkRes.status === 404) {
-        setResult({ status: "safe", breaches: [], email: cleanEmail });
+        const safeRes: CheckResult = { status: "safe", breaches: [], email: cleanEmail };
+        setResult(safeRes);
+        try {
+          const breachKey = user?.id ? `vismrit_${user.id}_latest_breach_check` : "vismrit_latest_breach_check";
+          localStorage.setItem(breachKey, JSON.stringify(safeRes));
+        } catch {}
         return;
       }
 
@@ -113,21 +182,27 @@ export const BreachCheckPage: React.FC = () => {
 
       const checkData = await checkRes.json();
 
+      let finalRes: CheckResult;
       if (checkData.Error === "Not found") {
-        setResult({ status: "safe", breaches: [], email: cleanEmail });
+        finalRes = { status: "safe", breaches: [], email: cleanEmail };
       } else if (checkData.breaches) {
         const breachList: string[] = Array.isArray(checkData.breaches[0])
           ? checkData.breaches[0]
           : checkData.breaches;
 
-        setResult({
+        finalRes = {
           status: breachList.length > 0 ? "breached" : "safe",
           breaches: breachList,
           email: cleanEmail,
-        });
+        };
       } else {
-        setResult({ status: "safe", breaches: [], email: cleanEmail });
+        finalRes = { status: "safe", breaches: [], email: cleanEmail };
       }
+      setResult(finalRes);
+      try {
+        const breachKey = user?.id ? `vismrit_${user.id}_latest_breach_check` : "vismrit_latest_breach_check";
+        localStorage.setItem(breachKey, JSON.stringify(finalRes));
+      } catch {}
     } catch (err: unknown) {
       const msg =
         err instanceof Error
@@ -152,41 +227,43 @@ export const BreachCheckPage: React.FC = () => {
       return;
     }
 
-    // If details not pre-cached, open modal and fetch breach detail from XposedOrNot
+    const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3001";
+
+    // If details not pre-cached, open modal and fetch breach detail
     setSelectedBreach({
       breach: breachName,
       details: "",
       domain: "",
-      logo: `https://xposedornot.com/static/logos/${encodeURIComponent(breachName)}.png`,
-      xposed_data: "",
-      xposed_date: "",
-      xposed_records: 0,
+      logo: "",
+      exposed_data: "",
+      exposed_date: "",
+      exposed_records: 0,
     });
     setModalLoading(true);
 
     try {
       const res = await fetch(
-        `https://api.xposedornot.com/v1/breaches?breach_id=${encodeURIComponent(breachName)}`,
+        `${apiUrl}/api/breach/info?breach_id=${encodeURIComponent(breachName)}`,
       );
       if (res.ok) {
         const d = await res.json();
         const single = d.exposedBreaches?.[0];
         if (single) {
+          const rawData = (single.exposedData || []).join(";");
+          const rawDate = single.breachedDate ? single.breachedDate.split("-")[0] : "";
+          const rawRecords = single.exposedRecords || 0;
+
           const detailItem: BreachItem = {
             breach: single.breachID || breachName,
             details: single.exposureDescription || "",
             domain: single.domain || "",
             industry: single.industry || "",
-            logo:
-              single.logo ||
-              `https://xposedornot.com/static/logos/${encodeURIComponent(breachName)}.png`,
+            logo: single.logo || "",
             password_risk: single.passwordRisk || "unknown",
             references: single.referenceURL || "",
-            xposed_data: (single.exposedData || []).join(";"),
-            xposed_date: single.breachedDate
-              ? single.breachedDate.split("-")[0]
-              : "",
-            xposed_records: single.exposedRecords || 0,
+            exposed_data: rawData,
+            exposed_date: rawDate,
+            exposed_records: rawRecords,
           };
           setDetailsMap((prev) => ({ ...prev, [key]: detailItem }));
           setSelectedBreach(detailItem);
@@ -225,20 +302,74 @@ export const BreachCheckPage: React.FC = () => {
         </h1>
         <p style={{ color: "var(--text-secondary)", fontSize: "0.95rem" }}>
           Check if your email address has been compromised in known public data
-          breaches using XposedOrNot.
+          breaches across global threat intelligence databases.
         </p>
       </div>
 
       {/* Search Card */}
       <div className="card" style={{ padding: "1.75rem", marginBottom: "1.5rem" }}>
         <form onSubmit={handleSubmit}>
+          {/* Registered Users Dropbox */}
+          {registeredEmails.length > 0 && (
+            <div className="form-group" style={{ marginBottom: "1.25rem" }}>
+              <label
+                htmlFor="registered-email-select"
+                className="form-label"
+                style={{
+                  fontWeight: 600,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  marginBottom: "0.5rem",
+                  fontSize: "0.9rem",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                <span>👤</span> Select registered account or enter custom email:
+              </label>
+
+              <select
+                id="registered-email-select"
+                aria-label="Select registered account email"
+                style={{
+                  width: "100%",
+                  background: "var(--bg-inner, #0d121c)",
+                  color: "var(--text-main, #f8fafc)",
+                  border: "1px solid rgba(255, 255, 255, 0.15)",
+                  borderRadius: "8px",
+                  padding: "0.75rem 1rem",
+                  fontSize: "0.9rem",
+                  outline: "none",
+                  cursor: "pointer",
+                }}
+                onChange={(e) => {
+                  if (e.target.value) setEmail(e.target.value);
+                }}
+                value={
+                  registeredEmails.some(
+                    (r) => r.email.toLowerCase() === email.trim().toLowerCase()
+                  )
+                    ? email.trim().toLowerCase()
+                    : ""
+                }
+              >
+                <option value="">-- Choose from your accounts --</option>
+                {registeredEmails.map((item) => (
+                  <option key={item.email} value={item.email.toLowerCase()}>
+                    {item.name}: {item.email}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div className="form-group" style={{ marginBottom: "1.25rem" }}>
             <label
               htmlFor="breach-email"
               className="form-label"
               style={{ fontWeight: 600, display: "block", marginBottom: "0.5rem" }}
             >
-              Email Address
+              Email Address to Audit
             </label>
             <input
               id="breach-email"
@@ -304,7 +435,7 @@ export const BreachCheckPage: React.FC = () => {
                 }}
               >
                 Good news! <strong>{result.email}</strong> was not found in any
-                known public data breaches indexed by XposedOrNot.
+                known public data breaches indexed in our threat intelligence network.
               </p>
             </div>
           </div>
@@ -469,7 +600,7 @@ export const BreachCheckPage: React.FC = () => {
                   color: "var(--text-secondary)",
                 }}
               >
-                Fetching incident details from XposedOrNot...
+                Fetching incident details...
               </div>
             ) : (
               <>
@@ -507,7 +638,7 @@ export const BreachCheckPage: React.FC = () => {
                         fontSize: "0.95rem",
                       }}
                     >
-                      {selectedBreach.xposed_date || "Unknown"}
+                      {selectedBreach.exposed_date || "Unknown"}
                     </div>
                   </div>
 
@@ -536,8 +667,8 @@ export const BreachCheckPage: React.FC = () => {
                         fontSize: "0.95rem",
                       }}
                     >
-                      {selectedBreach.xposed_records > 0
-                        ? selectedBreach.xposed_records.toLocaleString()
+                      {(selectedBreach.exposed_records || 0) > 0
+                        ? (selectedBreach.exposed_records || 0).toLocaleString()
                         : "Not Disclosed"}
                     </div>
                   </div>
@@ -617,7 +748,7 @@ export const BreachCheckPage: React.FC = () => {
                 </div>
 
                 {/* Exposed Data Details */}
-                {selectedBreach.xposed_data && (
+                {selectedBreach.exposed_data && (
                   <div style={{ marginBottom: "1.25rem" }}>
                     <div
                       style={{
@@ -630,7 +761,7 @@ export const BreachCheckPage: React.FC = () => {
                       Compromised Data Types:
                     </div>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
-                      {selectedBreach.xposed_data
+                      {(selectedBreach.exposed_data || "")
                         .split(";")
                         .filter(Boolean)
                         .map((tag) => (

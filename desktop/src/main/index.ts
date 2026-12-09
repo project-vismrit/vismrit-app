@@ -12,8 +12,8 @@ function handleProtocolUrl(rawUrl) {
     const url = new URL(rawUrl);
 
     if (
-      url.protocol !== `${PROTOCOL}:` ||
-      url.hostname !== "connect"
+      (url.protocol !== "vismrit-vpn:" && url.protocol !== "vismrit:") ||
+      (url.hostname !== "connect" && !url.pathname.includes("connect"))
     ) {
       return;
     }
@@ -42,14 +42,15 @@ if (process.platform === "win32" && !app.requestSingleInstanceLock()) {
 } else {
   app.on("second-instance", (_event, argv) => {
     const protocolUrl = argv.find(
-      (arg) => arg.startsWith(`${PROTOCOL}://`)
+      (arg) => arg.startsWith(`${PROTOCOL}://`) || arg.startsWith("vismrit://")
     );
 
     if (protocolUrl) handleProtocolUrl(protocolUrl);
   });
 
   app.whenReady().then(async () => {
-    app.setAsDefaultProtocolClient(PROTOCOL);
+    app.setAsDefaultProtocolClient("vismrit-vpn");
+    app.setAsDefaultProtocolClient("vismrit");
 
     mainWindow = new BrowserWindow({
       width: 420,

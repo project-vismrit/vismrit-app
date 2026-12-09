@@ -717,6 +717,26 @@ textarea {
     3px 3px 0px #ef4444;
 }
 
+/* Button 49 Erase Me Variant (Electric Indigo) */
+.button-49.button-49-erase,
+.button-49.button-49-erase:after {
+  background: linear-gradient(45deg, transparent 5%, #4f46e5 5%);
+  box-shadow: 6px 0px 0px #818cf8;
+}
+
+.button-49.button-49-erase:after {
+  background: linear-gradient(
+    45deg,
+    transparent 3%,
+    #818cf8 3%,
+    #818cf8 5%,
+    #4f46e5 5%
+  );
+  text-shadow:
+    -3px -3px 0px #e0e7ff,
+    3px 3px 0px #818cf8;
+}
+
 
 /* Breach Card Interactive Hover */
 .breach-item-card:hover {

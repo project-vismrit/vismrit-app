@@ -116,6 +116,7 @@ function decryptData(encryptedData: string): UserData {
 // Encrypt and store a new user
 export const createUser = action({
   args: {
+    ownerId: v.optional(v.string()),
     name: v.string(),
     email: v.string(),
     phoneNumber: v.string(),
@@ -125,6 +126,13 @@ export const createUser = action({
   },
 
   handler: async (ctx, args): Promise<Id<"users">> => {
+    const identity = await ctx.auth.getUserIdentity();
+    const ownerId = identity?.subject || args.ownerId;
+
+    if (!ownerId) {
+      throw new Error("Authentication required: Cannot create identity without an owner account.");
+    }
+
     const data: UserData = {
       name: args.name.trim(),
       email: args.email.trim(),
@@ -141,6 +149,7 @@ export const createUser = action({
     const encryptedData = encryptData(data);
 
     return await ctx.runMutation(internal.users.storeEncryptedUser, {
+      ownerId,
       encryptedData,
     });
   },
@@ -148,12 +157,21 @@ export const createUser = action({
 
 // Retrieve and decrypt users
 export const getUsers = action({
-  args: {},
+  args: {
+    ownerId: v.optional(v.string()),
+  },
 
-  handler: async (ctx): Promise<DecryptedUser[]> => {
+  handler: async (ctx, args): Promise<DecryptedUser[]> => {
+    const identity = await ctx.auth.getUserIdentity();
+    const ownerId = identity?.subject || args.ownerId;
+
+    if (!ownerId) {
+      return [];
+    }
+
     const records: Doc<"users">[] = await ctx.runQuery(
       internal.users.getEncryptedUsers,
-      {},
+      { ownerId },
     );
 
     return records.map((record): DecryptedUser => ({

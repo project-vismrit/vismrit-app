@@ -1,3 +1,4 @@
+import { useAuth } from "@clerk/react";
 import { useAction } from "convex/react";
 import React, { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
@@ -17,6 +18,7 @@ export const VismritInputModal: React.FC<VismritInputModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const { userId: clerkUserId } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -63,6 +65,7 @@ export const VismritInputModal: React.FC<VismritInputModalProps> = ({
       const normalizedPhone = normalizePhoneNumber(phoneNumber.trim());
 
       const userId = await createUser({
+        ownerId: clerkUserId || undefined,
         name: name.trim(),
         email: email.trim().toLowerCase(),
         phoneNumber: normalizedPhone,
@@ -78,8 +81,8 @@ export const VismritInputModal: React.FC<VismritInputModalProps> = ({
         phoneNumber: normalizedPhone,
       };
 
-      // Sync active VisMrit identity
-      setActiveUser(userRecord);
+      // Sync active VisMrit identity scoped to authenticated user
+      setActiveUser(userRecord, clerkUserId);
 
       // Reset form
       setName("");

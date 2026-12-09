@@ -47,7 +47,6 @@ export const OtpField: React.FC<OtpFieldProps> = ({
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [countdown, setCountdown] = useState(0);
-  const [devCode, setDevCode] = useState<string | null>(null);
   const [message, setMessage] = useState<{
     text: string;
     type: "info" | "error";
@@ -136,30 +135,11 @@ export const OtpField: React.FC<OtpFieldProps> = ({
 
       setIsOpenBox(true);
       setCountdown(30);
-      if (data.devCode) {
-        setDevCode(data.devCode);
-      }
       setMessage({
         text: `Verification code sent to ${normalized}`,
         type: "info",
       });
     } catch (err) {
-      if (
-        import.meta.env.DEV &&
-        err instanceof Error &&
-        (err.message.includes("Failed to fetch") ||
-          err.message.includes("NetworkError") ||
-          err.message.includes("Load failed"))
-      ) {
-        setIsOpenBox(true);
-        setCountdown(30);
-        setDevCode("123456");
-        setMessage({
-          text: `[Dev Mode] Verification code sent to ${normalized}. Code: 123456`,
-          type: "info",
-        });
-        return;
-      }
       setMessage({
         text: err instanceof Error ? err.message : "Failed to send OTP.",
         type: "error",
@@ -185,18 +165,6 @@ export const OtpField: React.FC<OtpFieldProps> = ({
     setVerifying(true);
 
     try {
-      if (import.meta.env.DEV && devCode && code === devCode) {
-        onVerifiedChange(true);
-        setIsOpenBox(false);
-        setDevCode(null);
-        setOtpCode("");
-        setMessage({
-          text: `${channel === "email" ? "Email" : "Phone number"} successfully verified! (Dev Mode)`,
-          type: "info",
-        });
-        return;
-      }
-
       const token = await getToken();
       if (!token) {
         throw new Error("Unable to retrieve session token. Please sign in again.");
@@ -226,7 +194,6 @@ export const OtpField: React.FC<OtpFieldProps> = ({
       // Successfully verified
       onVerifiedChange(true);
       setIsOpenBox(false);
-      setDevCode(null);
       setOtpCode("");
       setMessage({
         text: `${channel === "email" ? "Email" : "Phone number"} successfully verified!`,
@@ -249,7 +216,6 @@ export const OtpField: React.FC<OtpFieldProps> = ({
     }
     if (isOpenBox) {
       setIsOpenBox(false);
-      setDevCode(null);
     }
     setMessage(null);
   };
@@ -258,7 +224,6 @@ export const OtpField: React.FC<OtpFieldProps> = ({
     onVerifiedChange(false);
     setIsOpenBox(false);
     setOtpCode("");
-    setDevCode(null);
     setMessage(null);
   };
 
@@ -337,19 +302,6 @@ export const OtpField: React.FC<OtpFieldProps> = ({
               </button>
             )}
           </div>
-
-          {devCode && (
-            <div className="otp-dev-badge">
-              <span>Dev OTP: <strong>{devCode}</strong></span>
-              <button
-                type="button"
-                className="otp-dev-autofill-btn"
-                onClick={() => setOtpCode(devCode)}
-              >
-                Auto-fill
-              </button>
-            </div>
-          )}
 
           <div className="otp-code-row">
             <input

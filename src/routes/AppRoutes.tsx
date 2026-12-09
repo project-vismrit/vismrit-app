@@ -1,5 +1,5 @@
 import { useAuth } from "@clerk/react";
-import React from "react";
+import React, { useEffect } from "react";
 import { Outlet, Route, Routes } from "react-router-dom";
 import { Footer } from "../components/Footer";
 import { Header } from "../components/Header";
@@ -13,6 +13,8 @@ import { NotFoundPage } from "../pages/NotFoundPage";
 import { UsersPage } from "../pages/UsersPage";
 import { BreachCheckPage } from "../pages/BreachCheckPage";
 import { AlertSMSBombing } from "../pages/AlertSMSBombing";
+import { EraseMePage } from "../pages/EraseMePage";
+import { syncAuthSession } from "../features/users/userStorage";
 
 /**
  * Root Layout wrapper with sticky navigation and footer.
@@ -30,7 +32,14 @@ const MainLayout: React.FC = () => {
 };
 
 export const AppRoutes: React.FC = () => {
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, userId } = useAuth();
+
+  // Sync isolated user storage whenever Clerk account changes
+  useEffect(() => {
+    if (isLoaded) {
+      syncAuthSession(isSignedIn ? userId : null);
+    }
+  }, [isLoaded, isSignedIn, userId]);
 
   if (!isLoaded) {
     return (
@@ -103,6 +112,14 @@ export const AppRoutes: React.FC = () => {
           element={
             <ProtectedRoute>
               <AlertSMSBombing />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/erase-me"
+          element={
+            <ProtectedRoute>
+              <EraseMePage />
             </ProtectedRoute>
           }
         />

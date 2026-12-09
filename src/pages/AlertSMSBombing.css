@@ -440,3 +440,204 @@
     padding: 22px 16px;
   }
 }
+
+/* =========================================================================
+   SMS Broker Minimal Result UI
+   ========================================================================= */
+.alert-sms-page .broker-result-card {
+  margin-top: 20px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+.alert-sms-page .broker-result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.alert-sms-page .broker-result-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.alert-sms-page .broker-result-phone {
+  font: 700 1.05rem var(--head);
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+
+.alert-sms-page .broker-result-time {
+  font-size: 0.8rem;
+  color: var(--muted);
+  background: var(--surface);
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+
+.alert-sms-page .broker-status-badge {
+  font: 600 0.85rem var(--body);
+  padding: 4px 12px;
+  border-radius: 20px;
+  text-transform: capitalize;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.alert-sms-page .broker-status-badge.status-success {
+  background: rgba(11, 107, 102, 0.12);
+  color: var(--teal);
+  border: 1px solid var(--teal);
+}
+
+.alert-sms-page .broker-status-badge.status-partial {
+  background: rgba(217, 119, 6, 0.12);
+  color: #d97706;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+}
+
+.alert-sms-page .broker-status-badge.status-failed {
+  background: rgba(194, 48, 29, 0.12);
+  color: var(--red);
+  border: 1px solid var(--red);
+}
+
+.alert-sms-page .broker-services-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.alert-sms-page .broker-service-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  transition: border-color 0.15s ease;
+}
+
+.alert-sms-page .broker-service-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.alert-sms-page .broker-service-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.alert-sms-page .broker-service-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+.alert-sms-page .broker-service-type {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.alert-sms-page .broker-service-msg {
+  font-size: 0.84rem;
+  color: var(--muted);
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.alert-sms-page .broker-service-ref {
+  font-size: 0.75rem;
+  font-family: monospace;
+  color: var(--muted);
+  background: var(--bg);
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  display: inline-block;
+  margin-top: 2px;
+  width: fit-content;
+}
+
+.alert-sms-page .broker-pill {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.alert-sms-page .broker-pill.pill-success {
+  background: rgba(11, 107, 102, 0.12);
+  color: var(--teal);
+  border: 1px solid rgba(11, 107, 102, 0.25);
+}
+
+.alert-sms-page .broker-pill.pill-fail {
+  background: rgba(194, 48, 29, 0.1);
+  color: var(--red);
+  border: 1px solid rgba(194, 48, 29, 0.25);
+}
+
+.alert-sms-page .broker-raw-toggle {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.alert-sms-page .broker-raw-btn {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 0.82rem;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: inherit;
+}
+
+.alert-sms-page .broker-raw-btn:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.alert-sms-page .broker-raw-pre {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-family: Consolas, monospace;
+  font-size: 12px;
+  color: var(--ink);
+  overflow-x: auto;
+  max-height: 240px;
+}

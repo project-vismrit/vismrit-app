@@ -1,3 +1,4 @@
+import { useAuth } from "@clerk/react";
 import React, { useEffect, useState } from "react";
 import { UserForm } from "../features/users/components/UserForm";
 import { UserList } from "../features/users/components/UserList";
@@ -8,12 +9,15 @@ import {
 } from "../features/users/userStorage";
 
 export const UsersPage: React.FC = () => {
+  const { userId: clerkUserId } = useAuth();
   const [refreshKey, setRefreshKey] = useState(0);
-  const [activeUser, setActiveUser] = useState<ActiveUser | null>(getActiveUser);
+  const [activeUser, setActiveUser] = useState<ActiveUser | null>(() => getActiveUser(clerkUserId));
 
   useEffect(() => {
+    setActiveUser(getActiveUser(clerkUserId));
+
     const handleSync = () => {
-      setActiveUser(getActiveUser());
+      setActiveUser(getActiveUser(clerkUserId));
     };
 
     window.addEventListener(USER_UPDATED_EVENT, handleSync);
@@ -23,7 +27,7 @@ export const UsersPage: React.FC = () => {
       window.removeEventListener(USER_UPDATED_EVENT, handleSync);
       window.removeEventListener("storage", handleSync);
     };
-  }, []);
+  }, [clerkUserId]);
 
   return (
     <div style={{ maxWidth: "720px", margin: "2rem auto", padding: "0 1rem" }}>

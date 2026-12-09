@@ -3,8 +3,9 @@ import { v } from "convex/values";
 
 export default defineSchema({
   users: defineTable({
+    ownerId: v.optional(v.string()),
     encryptedData: v.string(),
-  }),
+  }).index("by_owner", ["ownerId"]),
 
   vpnServers: defineTable({
     id: v.string(),
