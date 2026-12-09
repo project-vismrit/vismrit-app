@@ -47,7 +47,6 @@ export const OtpField: React.FC<OtpFieldProps> = ({
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [countdown, setCountdown] = useState(0);
-  const [devCode, setDevCode] = useState<string | null>(null);
   const [message, setMessage] = useState<{
     text: string;
     type: "info" | "error";
@@ -136,9 +135,6 @@ export const OtpField: React.FC<OtpFieldProps> = ({
 
       setIsOpenBox(true);
       setCountdown(30);
-      if (data.devCode) {
-        setDevCode(data.devCode);
-      }
       setMessage({
         text: `Verification code sent to ${normalized}`,
         type: "info",
@@ -198,7 +194,6 @@ export const OtpField: React.FC<OtpFieldProps> = ({
       // Successfully verified
       onVerifiedChange(true);
       setIsOpenBox(false);
-      setDevCode(null);
       setOtpCode("");
       setMessage({
         text: `${channel === "email" ? "Email" : "Phone number"} successfully verified!`,
@@ -221,7 +216,6 @@ export const OtpField: React.FC<OtpFieldProps> = ({
     }
     if (isOpenBox) {
       setIsOpenBox(false);
-      setDevCode(null);
     }
     setMessage(null);
   };
@@ -230,7 +224,6 @@ export const OtpField: React.FC<OtpFieldProps> = ({
     onVerifiedChange(false);
     setIsOpenBox(false);
     setOtpCode("");
-    setDevCode(null);
     setMessage(null);
   };
 
@@ -309,19 +302,6 @@ export const OtpField: React.FC<OtpFieldProps> = ({
               </button>
             )}
           </div>
-
-          {devCode && (
-            <div className="otp-dev-badge">
-              <span>Dev OTP: <strong>{devCode}</strong></span>
-              <button
-                type="button"
-                className="otp-dev-autofill-btn"
-                onClick={() => setOtpCode(devCode)}
-              >
-                Auto-fill
-              </button>
-            </div>
-          )}
 
           <div className="otp-code-row">
             <input

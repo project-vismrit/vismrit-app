@@ -1,5 +1,8 @@
+import { useAuth } from "@clerk/react";
+import { useAction } from "convex/react";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { api } from "../../convex/_generated/api";
 import { DeleteDataModal } from "../features/users/components/DeleteDataModal";
 import {
   StoredUser,
@@ -14,8 +17,9 @@ import "./HomePage.css";
 
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
-  const [currentUser, setCurrentUser] = useState<StoredUser | null>(
-    getActiveUser,
+  const { userId } = useAuth();
+  const [currentUser, setCurrentUser] = useState<StoredUser | null>(() =>
+    getActiveUser(userId),
   );
   const [isInputModalOpen, setIsInputModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -25,10 +29,17 @@ export const HomePage: React.FC = () => {
     message: string;
   } | null>(null);
 
+  const getUsers = useAction(api.encryption.getUsers);
+
+  // Sync active user when userId changes
+  useEffect(() => {
+    setCurrentUser(getActiveUser(userId));
+  }, [userId]);
+
   // Sync active user from storage & global events
   useEffect(() => {
     const syncUser = () => {
-      setCurrentUser(getActiveUser());
+      setCurrentUser(getActiveUser(userId));
     };
 
     window.addEventListener(USER_UPDATED_EVENT, syncUser);
@@ -38,10 +49,41 @@ export const HomePage: React.FC = () => {
       window.removeEventListener(USER_UPDATED_EVENT, syncUser);
       window.removeEventListener("storage", syncUser);
     };
-  }, []);
+  }, [userId]);
+
+  // Re-hydrate active user from Convex database if missing or out of sync
+  useEffect(() => {
+    let isMounted = true;
+    if (userId) {
+      getUsers({ ownerId: userId })
+        .then((users) => {
+          if (!isMounted || !users) return;
+          if (users.length > 0) {
+            const current = getActiveUser(userId);
+            if (!current || !users.some((u) => u._id === current.id)) {
+              const latest = users[0];
+              const record: StoredUser = {
+                id: latest._id,
+                name: latest.name,
+                email: latest.email,
+                phoneNumber: latest.phoneNumber,
+              };
+              setActiveUser(record, userId);
+              setCurrentUser(record);
+            }
+          }
+        })
+        .catch((err) => {
+          console.warn("Could not sync active user from Convex:", err);
+        });
+    }
+    return () => {
+      isMounted = false;
+    };
+  }, [getUsers, userId]);
 
   const handleInputSuccess = (userRecord: StoredUser) => {
-    setActiveUser(userRecord);
+    setActiveUser(userRecord, userId);
 
     setFeedback({
       type: "success",
@@ -54,7 +96,7 @@ export const HomePage: React.FC = () => {
     deletedId?: string,
   ) => {
     if (currentUser?.id === deletedId) {
-      setActiveUser(null);
+      setActiveUser(null, userId);
     }
 
     setFeedback({
@@ -146,6 +188,7 @@ export const HomePage: React.FC = () => {
           onClick={() => navigate("/breach-check")}
         >
           Breach Check
+        </button>
         <button
           className="button-49 button-49-dashboard"
           role="button"
@@ -153,6 +196,24 @@ export const HomePage: React.FC = () => {
           onClick={() => navigate("/dashboard")}
         >
           Dashboard
+        </button>
+        {/* Cyber Safety Alerts button redirects to alerts page */}
+        <button
+          className="button-49 button-49-alerts"
+          role="button"
+          data-text="ALERTS"
+          onClick={() => navigate("/alerts")}
+        >
+          Alerts
+        </button>
+        {/* Erase Me button redirects to erase-me page */}
+        <button
+          className="button-49 button-49-erase"
+          role="button"
+          data-text="ERASE ME"
+          onClick={() => navigate("/erase-me")}
+        >
+          Erase Me
         </button>
       </div>
 

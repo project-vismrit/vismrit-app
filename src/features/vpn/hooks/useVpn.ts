@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { VpnConfigResponse, VpnConnectPayload, VpnServer } from "../types";
+import { getActiveUser } from "../../users/userStorage";
 
 const FALLBACK_SERVERS: VpnServer[] = [
   {
@@ -31,14 +32,12 @@ const FALLBACK_SERVERS: VpnServer[] = [
   },
 ];
 
-function generateDevWgKey(): string {
-  const bytes = new Uint8Array(32);
-  crypto.getRandomValues(bytes);
-  return btoa(String.fromCharCode(...bytes));
-}
-
 export function useVpn() {
-  const { getToken, isSignedIn, userId } = useAuth();
+  const { getToken, isSignedIn: isClerkSignedIn, userId: clerkUserId } = useAuth();
+  const activeUser = getActiveUser(clerkUserId);
+  const isSignedIn = Boolean(isClerkSignedIn);
+  const userId = clerkUserId || activeUser?.id || "vismrit-user";
+
   const [selectedServerId, setSelectedServerId] = useState("india-1");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,78 +57,36 @@ export function useVpn() {
       : FALLBACK_SERVERS;
 
   /**
-   * Requests WireGuard tunnel config from the API (or dev fallback).
+   * Requests WireGuard tunnel config from the API.
    */
   async function fetchConfig(serverId: string): Promise<VpnConfigResponse> {
     const token = await getToken();
     const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3001";
-    const serverObj = servers.find((s) => s.id === serverId);
 
-    const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3001";
+    const response = await fetch(`${apiUrl}/api/vpn/config`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ serverId }),
+    });
 
-    try {
-      const token = await getToken();
-      if (!token) {
-        throw new Error("Unable to retrieve session token. Please sign in again.");
+    if (!response.ok) {
+      const errorText = await response.text();
+      let parsedMessage = errorText;
+      try {
+        const parsed = JSON.parse(errorText);
+        parsedMessage = parsed.error || parsedMessage;
+      } catch {
+        // Keep raw text
       }
-
-      const response = await fetch(`${apiUrl}/api/vpn/config`, {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ serverId }),
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        let parsedMessage = errorText;
-        try {
-          const parsed = JSON.parse(errorText);
-          parsedMessage = parsed.error || parsedMessage;
-        } catch {
-          // Keep raw text
-        }
-        throw new Error(parsedMessage || "Failed to generate VPN configuration.");
-      }
-
-      const result: VpnConfigResponse = await response.json();
-      return result;
-    } catch (err) {
-      if (import.meta.env.DEV) {
-        console.warn(
-          `[VisMrit VPN] Backend API not reached at ${apiUrl}. Generating dev test tunnel configuration:`,
-          err
-        );
-        const priv = generateDevWgKey();
-        const pub =
-          serverObj?.publicKey || "8U1zKx4zU3hZ6T9fP0L+M5c4p8v2k7W8Y6r3B1N4X0M=";
-        const endpoint = serverObj?.endpoint || "in.vpn.vismrit.com:51820";
-        const devIp = "10.8.0.2";
-        const devConfig = [
-          "[Interface]",
-          `PrivateKey = ${priv}`,
-          `Address = ${devIp}/32`,
-          "DNS = 1.1.1.1, 1.0.0.1",
-          "",
-          "[Peer]",
-          `PublicKey = ${pub}`,
-          `Endpoint = ${endpoint}`,
-          "AllowedIPs = 0.0.0.0/0, ::/0",
-          "PersistentKeepalive = 25",
-        ].join("\n");
-
-        return {
-          success: true,
-          serverId,
-          clientIp: devIp,
-          config: devConfig,
-        };
-      }
-      throw err;
+      throw new Error(parsedMessage || "Failed to generate VPN configuration.");
     }
+
+    const result: VpnConfigResponse = await response.json();
+    return result;
   }
 
   /**
@@ -190,15 +147,27 @@ export function useVpn() {
       const tokenString = btoa(
         unescape(encodeURIComponent(JSON.stringify(payload)))
       );
+      // Construct deep link compatible with both vismrit:// and vismrit-vpn:// and passing both server and serverId
       const deepLink = `vismrit://connect?server=${encodeURIComponent(
         serverId
-      )}&token=${encodeURIComponent(tokenString)}`;
+      )}&serverId=${encodeURIComponent(serverId)}&token=${encodeURIComponent(tokenString)}`;
 
       setDesktopToken(tokenString);
       setDeepLinkUrl(deepLink);
 
       // Trigger automatic launch of the Electron desktop application
-      window.location.href = deepLink;
+      try {
+        const link = document.createElement("a");
+        link.href = deepLink;
+        link.style.display = "none";
+        document.body.appendChild(link);
+        link.click();
+        setTimeout(() => {
+          link.remove();
+        }, 1000);
+      } catch {
+        window.location.href = deepLink;
+      }
 
       setMessage(
         `Opening VisMrit VPN Desktop for ${serverObj?.name || serverId}...`
@@ -268,7 +237,9 @@ export function useVpn() {
         `WireGuard configuration for ${serverId} downloaded! Import it into your WireGuard app to connect.`
       );
     } catch (err) {
-      const rawMsg = err instanceof Error ? err.message : "An unexpected error occurred.";
+      const rawMsg =
+        err instanceof Error ? err.message : "An unexpected error occurred.";
+      const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3001";
       if (
         rawMsg.toLowerCase().includes("failed to fetch") ||
         rawMsg.toLowerCase().includes("networkerror") ||

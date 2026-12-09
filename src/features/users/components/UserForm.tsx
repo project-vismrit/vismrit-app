@@ -1,3 +1,4 @@
+import { useAuth } from "@clerk/react";
 import { useAction } from "convex/react";
 import React, { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
@@ -9,6 +10,7 @@ interface UserFormProps {
 }
 
 export const UserForm: React.FC<UserFormProps> = ({ onUserAdded }) => {
+  const { userId: clerkUserId } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -55,6 +57,7 @@ export const UserForm: React.FC<UserFormProps> = ({ onUserAdded }) => {
       const normalizedPhone = normalizePhoneNumber(phoneNumber.trim());
 
       const userId = await createUser({
+        ownerId: clerkUserId || undefined,
         name: name.trim(),
         email: email.trim().toLowerCase(),
         phoneNumber: normalizedPhone,
@@ -64,11 +67,15 @@ export const UserForm: React.FC<UserFormProps> = ({ onUserAdded }) => {
       });
 
       // Sync with VisMrit-ME active user record
-      setActiveUser({
-        id: userId,
-        name: name.trim(),
-        email: email.trim().toLowerCase(),
-      });
+      setActiveUser(
+        {
+          id: userId,
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          phoneNumber: normalizedPhone,
+        },
+        clerkUserId
+      );
 
       setName("");
       setEmail("");

@@ -1,3 +1,4 @@
+import { useAuth } from "@clerk/react";
 import { useAction, useMutation } from "convex/react";
 import React, { useEffect, useState, useCallback } from "react";
 import { api } from "../../../../convex/_generated/api";
@@ -20,18 +21,19 @@ interface DecryptedUser {
 }
 
 export const UserList: React.FC = () => {
+  const { userId: clerkUserId } = useAuth();
   const getUsers = useAction(api.encryption.getUsers);
   const deleteUser = useMutation(api.users.deleteUser);
 
   const [users, setUsers] = useState<DecryptedUser[] | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
-  const [activeUser, setActiveUserState] = useState<ActiveUser | null>(getActiveUser);
+  const [activeUser, setActiveUserState] = useState<ActiveUser | null>(() => getActiveUser(clerkUserId));
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Sync active user state
   useEffect(() => {
     const handleUpdate = () => {
-      setActiveUserState(getActiveUser());
+      setActiveUserState(getActiveUser(clerkUserId));
     };
 
     window.addEventListener(USER_UPDATED_EVENT, handleUpdate);
@@ -41,17 +43,35 @@ export const UserList: React.FC = () => {
       window.removeEventListener(USER_UPDATED_EVENT, handleUpdate);
       window.removeEventListener("storage", handleUpdate);
     };
-  }, []);
+  }, [clerkUserId]);
 
   const loadUsers = useCallback(() => {
-    getUsers()
+    if (!clerkUserId) {
+      setUsers([]);
+      return;
+    }
+    getUsers({ ownerId: clerkUserId })
       .then((data) => {
-        setUsers(data as DecryptedUser[]);
+        const list = data as DecryptedUser[];
+        setUsers(list);
+        const currentActive = getActiveUser(clerkUserId);
+        if (!currentActive && list.length > 0) {
+          const first = list[0];
+          setActiveUser(
+            {
+              id: first._id,
+              name: first.name,
+              email: first.email,
+              phoneNumber: first.phoneNumber,
+            },
+            clerkUserId
+          );
+        }
       })
       .catch((err) => {
         setError(err instanceof Error ? err.message : "Failed to load users");
       });
-  }, [getUsers]);
+  }, [getUsers, clerkUserId]);
 
   useEffect(() => {
     loadUsers();
@@ -64,11 +84,11 @@ export const UserList: React.FC = () => {
 
     try {
       setDeletingId(user._id);
-      await deleteUser({ id: user._id });
+      await deleteUser({ id: user._id, ownerId: clerkUserId || undefined });
 
       // If deleted user was active VisMrit identity, clear it
       if (activeUser?.id === user._id) {
-        setActiveUser(null);
+        setActiveUser(null, clerkUserId);
       }
 
       // Refresh list
@@ -81,11 +101,15 @@ export const UserList: React.FC = () => {
   };
 
   const handleSetActive = (user: DecryptedUser) => {
-    setActiveUser({
-      id: user._id,
-      name: user.name,
-      email: user.email,
-    });
+    setActiveUser(
+      {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        phoneNumber: user.phoneNumber,
+      },
+      clerkUserId
+    );
   };
 
   if (error) {
